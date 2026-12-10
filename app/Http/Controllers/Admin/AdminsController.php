@@ -30,7 +30,7 @@ class AdminsController extends Controller
         ]);
 
         $finale_name = 'admin_'.time().'.'.$request->photo->extension();
-        $request->photo->move(public_path('uploads/'), $finale_name);
+        \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $finale_name));
 
         $obj = new Admin();
         $obj->name = $request->name;
@@ -44,13 +44,13 @@ class AdminsController extends Controller
 
     public function admin_edit($id)
     {
-        $admin = Admin::where('id', $id)->first();
+        $admin = Admin::where('id', $id)->firstOrFail();
         return view('admin.admin.edit', compact('admin'));
     }
 
     public function admin_edit_submit(Request $request, $id){
 
-        $admin = Admin::where('id', $id)->first();
+        $admin = Admin::where('id', $id)->firstOrFail();
 
         $request->validate([
             'name' =>'required',
@@ -65,7 +65,7 @@ class AdminsController extends Controller
             unlink(public_path('uploads/').$admin->photo);
 
             $final_name = 'admin_'.time().'.'.$request->photo->extension();
-            $request->photo->move(public_path('uploads/'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
             $admin->photo = $final_name;
         }
 
@@ -83,7 +83,7 @@ class AdminsController extends Controller
     public function admin_delete($id)
     {
 
-        $admin = Admin::where('id', $id)->first();
+        $admin = Admin::where('id', $id)->firstOrFail();
         unlink(public_path('uploads/').$admin->photo);
         $admin->delete();
 

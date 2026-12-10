@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\ContactItem;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminContactItemController extends Controller
 {
@@ -40,18 +40,7 @@ class AdminContactItemController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\ContactItem',
-            'subject_id' => 1,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Contact Item.',
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\ContactItem', 1, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Contact Item.', $logData);
 
         return redirect()->back()->with('success', 'contact Item berhasil di perbarui');
     }

@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Http\Request;
 use App\Models\Testimonial;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminTestimonialController extends Controller
 {
@@ -34,7 +34,7 @@ class AdminTestimonialController extends Controller
         ]);
 
         $final_name = 'testimonial_'.time().'.'.$request->photo->extension();
-        $request->photo->move(public_path('uploads/'), $final_name);
+        \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
 
         $obj = new Testimonial();
         $obj->photo = $final_name;
@@ -53,32 +53,21 @@ class AdminTestimonialController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\Testimonial',
-            'subject_id' => $obj->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Testimonial ' .$obj->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\Testimonial', $obj->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Testimonial ' .$obj->name, $logData);
 
         return redirect()->route('admin_testimonial_index')->with('success', 'Testimonial berhasil ditambahkan');
     }
 
     public function edit($id)
     {
-        $testimonial = Testimonial::where('id', $id)->first();
+        $testimonial = Testimonial::where('id', $id)->firstOrFail();
         return view('admin.testimonial.edit', compact('testimonial'));
     }
 
     public function edit_submit(Request $request, $id)
     {
 
-        $testimonial = Testimonial::where('id', $id)->first();
+        $testimonial = Testimonial::where('id', $id)->firstOrFail();
 
         $request->validate([
             'name' =>'required',
@@ -98,7 +87,7 @@ class AdminTestimonialController extends Controller
             unlink(public_path('uploads/').$testimonial->photo);
 
             $final_name = 'testimonial_'.time().'.'.$request->photo->extension();
-            $request->photo->move(public_path('uploads/'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
             $testimonial->photo = $final_name;
         }
 
@@ -117,25 +106,14 @@ class AdminTestimonialController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\TeamMember',
-            'subject_id' => $testimonial->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Testimonial ' .$testimonial->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\TeamMember', $testimonial->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Testimonial ' .$testimonial->name, $logData);
 
         return redirect()->route('admin_testimonial_index')->with('success', 'Testimonial berhasil di perbarui');
     }
 
     public function delete($id)
     {
-        $testimonial = Testimonial::where('id', $id)->first();
+        $testimonial = Testimonial::where('id', $id)->firstOrFail();
         File::move(public_path('uploads/'.$testimonial->photo), public_path('trash/'.$testimonial->photo));
         $testimonial->delete();
 
@@ -149,18 +127,7 @@ class AdminTestimonialController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\Testimonial',
-            'subject_id' => $testimonial->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Testimonial ' .$testimonial->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\Testimonial', $testimonial->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Testimonial ' .$testimonial->name, $logData);
 
         return redirect()->route('admin_testimonial_index')->with('success', 'Testimonial berhasil di hapus');
     }

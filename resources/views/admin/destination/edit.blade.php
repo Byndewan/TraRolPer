@@ -29,7 +29,7 @@
                                                     <div class="mini-drop-zone">
                                                       <input type="file" name="featured_photo" name="fileInput1" class="file-input" accept="image/*">
                                                       <div class="drop-content">
-                                                        <span class="drop-title"> <i class="upload-icon">📷</i> Pilih Foto</span>
+                                                        <span class="drop-title"> <i class="fas fa-camera upload-icon"></i> Pilih Foto</span>
                                                       </div>
                                                     </div>
                                                     <div class="preview-container" id="previewContainer1"></div>

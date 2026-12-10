@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\Slider;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminSliderController extends Controller
 {
@@ -32,7 +32,7 @@ class AdminSliderController extends Controller
         ]);
 
         $finale_name = 'slider'.time().'.'.$request->photo->extension();
-        $request->photo->move(public_path('uploads/'), $finale_name);
+        \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $finale_name));
 
         $slider = new Slider();
         $slider->photo = $finale_name;
@@ -52,32 +52,21 @@ class AdminSliderController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\Slider',
-            'subject_id' => $slider->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Slider ' .$slider->heading,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\Slider', $slider->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Slider ' .$slider->heading, $logData);
 
         return redirect()->route('admin_slider_index')->with('success', 'Slider berhasil ditambahkan');
     }
 
     public function edit($id)
     {
-        $slider = Slider::where('id', $id)->first();
+        $slider = Slider::where('id', $id)->firstOrFail();
         return view('admin.slider.edit', compact('slider'));
     }
 
     public function edit_submit(Request $request, $id)
     {
 
-        $slider = Slider::where('id', $id)->first();
+        $slider = Slider::where('id', $id)->firstOrFail();
 
         $request->validate([
             'heading' =>'required',
@@ -97,7 +86,7 @@ class AdminSliderController extends Controller
             unlink(public_path('uploads/').$slider->photo);
 
             $final_name = 'slider_'.time().'.'.$request->photo->extension();
-            $request->photo->move(public_path('uploads/'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
             $slider->photo = $final_name;
         }
 
@@ -117,18 +106,7 @@ class AdminSliderController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\Slider',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Slider ' .$slider->heading,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\Slider', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Slider ' .$slider->heading, $logData);
 
         return redirect()->route('admin_slider_index')->with('success', 'Slider berhasil di perbarui');
     }
@@ -141,7 +119,7 @@ class AdminSliderController extends Controller
         // Simpan data lama
         $oldData = $sliders->getAttributes();
 
-        $slider = Slider::where('id', $id)->first();
+        $slider = Slider::where('id', $id)->firstOrFail();
         $slider->delete();
 
         // Format log
@@ -151,18 +129,7 @@ class AdminSliderController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\Slider',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Slider ' .$slider->heading,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\Slider', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Slider ' .$slider->heading, $logData);
 
         return redirect()->route('admin_slider_index')->with('success', 'Slider berhasil di hapus');
     }

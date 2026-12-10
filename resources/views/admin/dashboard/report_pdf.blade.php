@@ -79,13 +79,7 @@
                     <td class="text-right">Rp. {{ number_format($b->paid_amount, 0, ',', '.') }}</td>
                     <td>
                         <strong>
-                            @switch($b->payment_method)
-                                @case('Midtrans') Non-tunai @break
-                                @case('Cash') Cash @break
-                                @case('Stripe') Stripe @break
-                                @case('PayPal') PayPal @break
-                                @default -
-                            @endswitch
+                            {{ $b->paymentMethodLabel() ?: '-' }}
                         </strong>
                         <br>
                         <span>

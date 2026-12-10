@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\Feature;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminFeatureController extends Controller
 {
@@ -47,32 +47,21 @@ class AdminFeatureController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\Feature',
-            'subject_id' => $feature->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Feature ' .$feature->heading,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\Feature', $feature->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Feature ' .$feature->heading, $logData);
 
         return redirect()->route('admin_feature_index')->with('success', 'Feature berhasil ditambahkan');
     }
 
     public function edit($id)
     {
-        $feature = Feature::where('id', $id)->first();
+        $feature = Feature::where('id', $id)->firstOrFail();
         return view('admin.feature.edit', compact('feature'));
     }
 
     public function edit_submit(Request $request, $id)
     {
 
-        $feature = Feature::where('id', $id)->first();
+        $feature = Feature::where('id', $id)->firstOrFail();
 
         $request->validate([
             'icon' => 'required',
@@ -100,18 +89,7 @@ class AdminFeatureController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\Feature',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Feature ' .$feature->heading,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\Feature', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Feature ' .$feature->heading, $logData);
 
         return redirect()->route('admin_feature_index')->with('success', 'Feature berhasil di perbarui');
     }
@@ -124,7 +102,7 @@ class AdminFeatureController extends Controller
         // Simpan data lama
         $oldData = $features->getAttributes();
 
-        $feature = Feature::where('id', $id)->first();
+        $feature = Feature::where('id', $id)->firstOrFail();
         $feature->delete();
 
         // Format log
@@ -134,18 +112,7 @@ class AdminFeatureController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\Feature',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Feature ' .$feature->heading,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\Feature', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Feature ' .$feature->heading, $logData);
 
         return redirect()->route('admin_feature_index')->with('success', 'Feature berhasil di hapus');
     }

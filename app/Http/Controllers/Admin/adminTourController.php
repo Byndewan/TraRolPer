@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\BookingException;
+use App\Models\TourWaitlist;
+use App\Services\BookingService;
+use App\Support\AdminActivity;
 use App\Models\Booking;
 use App\Models\Package;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\Tour;
-use Spatie\Activitylog\Models\Activity;
 
 class adminTourController extends Controller
 {
@@ -53,18 +56,7 @@ class adminTourController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\Tour',
-            'subject_id' => $tour->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Tour untuk Package ' .$tour->package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\Tour', $tour->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Tour untuk Package ' .$tour->package->name, $logData);
 
         return redirect()->route('admin_tour_index')->with('success', 'Tour berhasil ditambahkan');
     }
@@ -72,7 +64,7 @@ class adminTourController extends Controller
     public function edit($id)
     {
         $packages = Package::orderBy('name','asc')->get();
-        $tour = Tour::where('id', $id)->first();
+        $tour = Tour::where('id', $id)->firstOrFail();
         return view('admin.tour.edit', compact('tour','packages'));
     }
 
@@ -84,7 +76,7 @@ class adminTourController extends Controller
         // Simpan data lama
         $oldData = $tours->getAttributes();
 
-        $tour = Tour::where('id', $id)->first();
+        $tour = Tour::where('id', $id)->firstOrFail();
 
         $request->validate([
             'tour_start_date' =>'required',
@@ -110,18 +102,7 @@ class adminTourController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\Tour',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Tour di Package ' .$tour->package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\Tour', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Tour di Package ' .$tour->package->name, $logData);
 
         return redirect()->route('admin_tour_index')->with('success', 'Tour berhasil di perbarui');
     }
@@ -134,7 +115,7 @@ class adminTourController extends Controller
             return redirect()->route('admin_tour_index')->with('error', 'This Tour has Bookings. So it can not be deleted.');
         }
 
-        $tour = Tour::where('id', $id)->first();
+        $tour = Tour::where('id', $id)->firstOrFail();
         $tour->delete();
 
         // Simpan data lama
@@ -147,18 +128,7 @@ class adminTourController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\Tour',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Tour di Package ' .$tour->package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\Tour', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Tour di Package ' .$tour->package->name, $logData);
 
         return redirect()->route('admin_tour_index')->with('success', 'Tour berhasil di hapus');
     }
@@ -167,9 +137,14 @@ class adminTourController extends Controller
     {
         $trashCount = Booking::onlyTrashed()->count();
 
-        $all_data = Booking::with('user')->where('tour_id',$tour_id)->where('package_id',$package_id)->get();
+        $all_data = Booking::with(['user', 'participants'])
+            ->where('tour_id', $tour_id)
+            ->where('package_id', $package_id)
+            ->orderByDesc('id')
+            ->get();
+        $waitlists = TourWaitlist::with('user')->where('tour_id', $tour_id)->orderBy('id')->get();
 
-        return view('admin.tour.booking', data: compact('all_data','trashCount'));
+        return view('admin.tour.booking', compact('all_data', 'trashCount', 'waitlists'));
     }
 
     public function tour_booking_delete($id)
@@ -180,7 +155,7 @@ class adminTourController extends Controller
 
         $oldData = $tours->getAttributes();
 
-        $booking = Booking::where('id', $id)->first();
+        $booking = Booking::where('id', $id)->firstOrFail();
         $booking->delete();
 
         // Format log
@@ -190,18 +165,11 @@ class adminTourController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\Booking',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Booking dengan invoice ' .$booking->invoice_no,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\Booking', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Booking dengan invoice ' .$booking->invoice_no, $logData);
+
+        if (request('from') === 'manage') {
+            return redirect()->route('admin_booking_index')->with('success', 'Booking ' . $booking->invoice_no . ' dipindahkan ke sampah.');
+        }
 
         return redirect()->back()->with('success', 'Booking berhasil di hapus');
     }
@@ -212,40 +180,63 @@ class adminTourController extends Controller
         return view('admin.tour.invoice', data: compact('booking'));
     }
 
-    public function tour_booking_approve($id)
+    public function tour_booking_approve($id, BookingService $bookings)
     {
+        $booking = Booking::findOrFail($id);
+        if (!$booking->nextPaymentType()) {
+            return redirect()->back()->with('error', 'Booking ini tidak memiliki tagihan yang menunggu konfirmasi.');
+        }
 
-        // Simpan data lama
-        $tours = Booking::findOrFail($id);
+        $oldData = $booking->getAttributes();
+        $amount = $booking->amountDueNow();
+        // pembayaran yang dikonfirmasi manual diterima di luar gateway
+        $method = in_array($booking->payment_method, ['Cash', 'Transfer'], true) ? $booking->payment_method : 'Transfer';
 
-        $oldData = $tours->getAttributes();
+        try {
+            $result = $bookings->recordManualPayment($booking, $amount, $method, Auth::guard('admin')->id(), 'Dikonfirmasi admin');
+        } catch (BookingException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
-        Booking::where('id', $id)->update(['payment_status' => 'Completed']);
-
-        //ambil data baru
-        $tour = Booking::where('id', $id)->first();
-        $newData = $tour->getAttributes();
-
-        // Format log
-        $logData = [
-            'attributes' => $newData,
+        AdminActivity::log('updated', Booking::class, $id, 'Admin ' . Auth::guard('admin')->user()->name . ' Mengonfirmasi pembayaran Rp' . number_format($amount, 0, ',', '.') . ' untuk invoice ' . $booking->invoice_no, [
+            'attributes' => $booking->fresh()->getAttributes(),
             'old' => $oldData,
-        ];
-
-        // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\Booking',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menyetujui Booking dengan invoice ' .$tours->invoice_no,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
         ]);
 
-        return redirect()->back()->with('success', 'Booking is approved successfully');
+        return redirect()->back()->with('success', $result === 'partial'
+            ? 'DP dicatat. Booking menunggu pelunasan.'
+            : 'Pembayaran dikonfirmasi, booking lunas. E-ticket dikirim ke email pelanggan.');
+    }
+
+    public function booking_refund_approve($id, BookingService $bookings)
+    {
+        $booking = Booking::findOrFail($id);
+
+        try {
+            $message = $bookings->approveRefund($booking);
+        } catch (BookingException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', 'Refund Stripe gagal: ' . $e->getMessage());
+        }
+
+        AdminActivity::log('updated', Booking::class, $id, 'Admin ' . Auth::guard('admin')->user()->name . ' Menyetujui refund invoice ' . $booking->invoice_no, null);
+
+        return redirect()->back()->with('success', $message);
+    }
+
+    public function booking_refund_reject($id, BookingService $bookings)
+    {
+        $booking = Booking::findOrFail($id);
+
+        try {
+            $bookings->rejectRefund($booking);
+        } catch (BookingException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        AdminActivity::log('updated', Booking::class, $id, 'Admin ' . Auth::guard('admin')->user()->name . ' Menolak refund invoice ' . $booking->invoice_no, null);
+
+        return redirect()->back()->with('success', 'Pengajuan refund ditolak; booking kembali aktif.');
     }
 }

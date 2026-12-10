@@ -27,7 +27,7 @@
                                                     <div class="mini-drop-zone">
                                                       <input type="file" name="featured_photo" name="fileInput1" class="file-input" accept="image/*">
                                                       <div class="drop-content">
-                                                        <span class="drop-title"> <i class="upload-icon">📷</i> Pilih Foto</span>
+                                                        <span class="drop-title"> <i class="fas fa-camera upload-icon"></i> Pilih Foto</span>
                                                       </div>
                                                     </div>
                                                     <div class="preview-container" id="previewContainer1"></div>
@@ -67,6 +67,13 @@
                                                 <label class="form-label">Harga *</label>
                                                 <input type="text" class="form-control" name="price"
                                                     value="{{ old('price') }}">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label class="form-label" for="child_price">Harga Anak</label>
+                                                <input type="number" step="any" min="0" class="form-control" id="child_price" name="child_price"
+                                                    value="{{ old('child_price') }}" placeholder="Kosongkan = sama dengan harga dewasa">
                                             </div>
                                         </div>
 

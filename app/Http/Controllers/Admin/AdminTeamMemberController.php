@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Http\Request;
 use App\Models\TeamMember;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminTeamMemberController extends Controller
 {
@@ -37,7 +37,7 @@ class AdminTeamMemberController extends Controller
         ]);
 
         $final_name = 'team_member_'.time().'.'.$request->photo->extension();
-        $request->photo->move(public_path('uploads/'), $final_name);
+        \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
 
         $obj = new TeamMember();
         $obj->photo = $final_name;
@@ -64,32 +64,21 @@ class AdminTeamMemberController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\TeamMember',
-            'subject_id' => $obj->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Team Member ' .$obj->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\TeamMember', $obj->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Team Member ' .$obj->name, $logData);
 
         return redirect()->route('admin_team_member_index')->with('success', 'Team member berhasil ditambahkan');
     }
 
     public function edit($id)
     {
-        $team_member = TeamMember::where('id', $id)->first();
+        $team_member = TeamMember::where('id', $id)->firstOrFail();
         return view('admin.team.edit', compact('team_member'));
     }
 
     public function edit_submit(Request $request, $id)
     {
 
-        $obj = TeamMember::where('id', $id)->first();
+        $obj = TeamMember::where('id', $id)->firstOrFail();
 
         $request->validate([
             'name' =>'required',
@@ -112,7 +101,7 @@ class AdminTeamMemberController extends Controller
             unlink(public_path('uploads/').$obj->photo);
 
             $final_name = 'team_member_'.time().'.'.$request->photo->extension();
-            $request->photo->move(public_path('uploads/'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
             $obj->photo = $final_name;
         }
 
@@ -139,24 +128,13 @@ class AdminTeamMemberController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\TeamMember',
-            'subject_id' => $obj->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Team Member ' .$obj->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\TeamMember', $obj->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Team Member ' .$obj->name, $logData);
 
         return redirect()->route('admin_team_member_index')->with('success', 'Team member berhasil di perbarui');
     }
     public function delete($id)
     {
-        $team_member = TeamMember::where('id', $id)->first();
+        $team_member = TeamMember::where('id', $id)->firstOrFail();
         File::move(public_path('uploads/'.$team_member->photo), public_path('trash/'.$team_member->photo));
         $team_member->delete();
 
@@ -170,18 +148,7 @@ class AdminTeamMemberController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\TeamMember',
-            'subject_id' => $team_member->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Team Member ' .$team_member->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\TeamMember', $team_member->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Team Member ' .$team_member->name, $logData);
 
         return redirect()->route('admin_team_member_index')->with('success', 'Team member berhasil di hapus');
     }

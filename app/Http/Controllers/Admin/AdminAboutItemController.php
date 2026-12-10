@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\AboutItem;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminAboutItemController extends Controller
 {
@@ -37,18 +37,7 @@ class AdminAboutItemController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\AboutItem',
-            'subject_id' => 1,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit About Item.',
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\AboutItem', 1, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit About Item.', $logData);
 
         return redirect()->back()->with('success', 'About Item berhasil di perbarui');
     }

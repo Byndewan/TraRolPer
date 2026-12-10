@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use App\Models\Amenity;
 use App\Models\Booking;
 use App\Models\Destination;
@@ -17,7 +18,6 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Http\Request;
 use App\Models\Package;
 use App\Models\PackageAmenityPhoto;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminPackageController extends Controller
 {
@@ -43,15 +43,16 @@ class AdminPackageController extends Controller
             'description' => 'required',
             'price' => 'required|numeric',
             'old_price' => 'numeric',
+            'child_price' => 'nullable|numeric|min:0',
             'featured_photo' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'banner' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
         ]);
 
         $final_name = 'featured_package_' . time() . '.' . $request->featured_photo->extension();
-        $request->featured_photo->move(public_path('uploads/'), $final_name);
+        \App\Support\ImageOptimizer::optimize($request->featured_photo->move(public_path('uploads/'), $final_name));
 
         $final_name_banner = 'banner_package_' . time() . '.' . $request->banner->extension();
-        $request->banner->move(public_path('uploads/'), $final_name_banner);
+        \App\Support\ImageOptimizer::optimize($request->banner->move(public_path('uploads/'), $final_name_banner));
 
         $obj = new Package();
         $obj->featured_photo = $final_name;
@@ -62,6 +63,7 @@ class AdminPackageController extends Controller
         $obj->description = $request->description;
         $obj->price = $request->price;
         $obj->old_price = $request->old_price;
+        $obj->child_price = $request->filled('child_price') ? $request->child_price : null;
         $obj->map = $request->map;
         $obj->total_rating = 0;
         $obj->total_score = 0;
@@ -79,32 +81,21 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\Package',
-            'subject_id' => $obj->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Package ' .$obj->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\Package', $obj->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Package ' .$obj->name, $logData);
 
         return redirect()->route('admin_package_index')->with('success', 'Package is berhasil ditambahkan');
     }
 
     public function edit($id)
     {
-        $package = Package::where('id', $id)->first();
+        $package = Package::where('id', $id)->firstOrFail();
         $destinations = Destination::orderBy('name', 'asc')->get();
         return view('admin.package.edit', compact('package', 'destinations'));
     }
 
     public function edit_submit(Request $request, $id)
     {
-        $package = Package::where('id', $id)->first();
+        $package = Package::where('id', $id)->firstOrFail();
 
         $request->validate([
             'name' => 'required|unique:packages,name,' . $id,
@@ -112,6 +103,7 @@ class AdminPackageController extends Controller
             'description' => 'required',
             'price' => 'required|numeric',
             'old_price' => 'numeric',
+            'child_price' => 'nullable|numeric|min:0',
         ]);
 
         $packages = Package::findOrFail($id);
@@ -128,7 +120,7 @@ class AdminPackageController extends Controller
             unlink(public_path('uploads/') . $package->banner);
 
             $final_name = 'featured_package_' . time() . '.' . $request->featured_photo->extension();
-            $request->featured_photo->move(public_path('uploads/'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->featured_photo->move(public_path('uploads/'), $final_name));
             $package->featured_photo = $final_name;
         }
 
@@ -137,7 +129,7 @@ class AdminPackageController extends Controller
                 'banner' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             ]);
             $final_name1 = 'banner_package_' . time() . '.' . $request->banner->extension();
-            $request->banner->move(public_path('uploads/'), $final_name1);
+            \App\Support\ImageOptimizer::optimize($request->banner->move(public_path('uploads/'), $final_name1));
             $package->banner = $final_name1;
         }
 
@@ -147,6 +139,7 @@ class AdminPackageController extends Controller
         $package->description = $request->description;
         $package->price = $request->price;
         $package->old_price = $request->old_price;
+        $package->child_price = $request->filled('child_price') ? $request->child_price : null;
         $package->map = $request->map;
         $package->min_person = $request->min_person;
         $package->max_person = $request->max_person;
@@ -162,18 +155,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\Package',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Package ' .$package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\Package', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Package ' .$package->name, $logData);
 
         return redirect()->route('admin_package_index')->with('success', 'Package berhasil di perbarui');
     }
@@ -216,7 +198,7 @@ class AdminPackageController extends Controller
             return redirect()->back()->with('error', 'First delete all Tours of this package');
         }
 
-        $package = Package::where('id', $id)->first();
+        $package = Package::where('id', $id)->firstOrFail();
         File::move(public_path('uploads/'.$package->featured_photo),public_path('trash/').$package->featured_photo);
         File::move(public_path('uploads/'.$package->banner),public_path('trash/').$package->banner);
         $package->delete();
@@ -228,18 +210,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\Package',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Package ' .$package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\Package', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Package ' .$package->name, $logData);
 
         return redirect()->route('admin_package_index')->with('success', 'Package berhasil di hapus');
     }
@@ -248,7 +219,7 @@ class AdminPackageController extends Controller
     {
         $trashCount = PackageAmenity::onlyTrashed()->count();
 
-        $package = Package::where('id', $id)->first();
+        $package = Package::where('id', $id)->firstOrFail();
 
         $package_amenities_includes = PackageAmenity::with( 'photo')
             ->where('package_id', $id)
@@ -283,7 +254,7 @@ class AdminPackageController extends Controller
 
         // Ambil data baru
         $newData = $obj->getAttributes();
-        $PN = Package::where('id', $id)->first();
+        $PN = Package::where('id', $id)->firstOrFail();
 
         // Format log
         $logData = [
@@ -292,18 +263,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\PackageAmenity',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Amenity di Package ' .$PN->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\PackageAmenity', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Amenity di Package ' .$PN->name, $logData);
 
         return redirect()->back()->with('success', 'Item is Inserted successfully');
     }
@@ -338,18 +298,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\PackageAmenity',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Amenity di Package ' .$PN->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\PackageAmenity', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Amenity di Package ' .$PN->name, $logData);
 
         return redirect()->back()->with('success', 'Item berhasil di hapus');
     }
@@ -374,7 +323,7 @@ class AdminPackageController extends Controller
         ]);
 
         $final_name = 'package_amenity'.time().'.'.$request->photo->extension();
-        $request->photo->move(public_path('uploads/'), $final_name);
+        \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
 
         $obj = new PackageAmenityPhoto();
         $obj->package_id = $package_id;
@@ -410,7 +359,7 @@ class AdminPackageController extends Controller
     {
         $trashCount = PackageItinerary::onlyTrashed()->count();
 
-        $package = Package::where('id', $id)->first();
+        $package = Package::where('id', $id)->firstOrFail();
         $package_itineraries = PackageItinerary::where('package_id', $id)->get();
         return view('admin.package.itineraries', compact('package','package_itineraries','trashCount'));
     }
@@ -433,18 +382,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\PackageItinerary',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Itinerary di Package ' .$obj->package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\PackageItinerary', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Itinerary di Package ' .$obj->package->name, $logData);
 
         return redirect()->back()->with('success', 'Item is Inserted successfully');
     }
@@ -457,7 +395,7 @@ class AdminPackageController extends Controller
         // Simpan data lama
         $oldData = $itineraries->getAttributes();
 
-        $obj = PackageItinerary::where('id', $id)->first();
+        $obj = PackageItinerary::where('id', $id)->firstOrFail();
         $obj->delete();
 
         // Format log
@@ -467,18 +405,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\PackageItinerary',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Itinerary Package ' .$obj->package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\PackageItinerary', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Itinerary Package ' .$obj->package->name, $logData);
 
 
         return redirect()->back()->with('success', 'Item berhasil di hapus');
@@ -488,7 +415,7 @@ class AdminPackageController extends Controller
     {
         $trashCount = PackagePhoto::onlyTrashed()->count();
 
-        $package = Package::with('package_photos')->where('id', $id)->first();
+        $package = Package::with('package_photos')->where('id', $id)->firstOrFail();
         $package_photos = PackagePhoto::where('package_id', $id)->get();
         return view('admin.package.photos', compact('package','package_photos','trashCount'));
     }
@@ -500,7 +427,7 @@ class AdminPackageController extends Controller
         ]);
 
         $final_name = 'package_'.time().'.'.$request->photo->extension();
-        $request->photo->move(public_path('uploads/'), $final_name);
+        \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
 
         $obj = new PackagePhoto();
         $obj->package_id = $id;
@@ -517,18 +444,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\PackagePhoto',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Photo di Package ' .$obj->package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\PackagePhoto', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Photo di Package ' .$obj->package->name, $logData);
 
         return redirect()->back()->with('success', 'Photo is Inserted successfully');
     }
@@ -541,7 +457,7 @@ class AdminPackageController extends Controller
         // Simpan data lama
         $logData = $photos->getAttributes();
 
-        $photo = PackagePhoto::where('id', $id)->first();
+        $photo = PackagePhoto::where('id', $id)->firstOrFail();
         File::move(public_path('uploads/'.$photo->photo),public_path('trash/'.$photo->photo));
         $photo->delete();
 
@@ -552,18 +468,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\PackagePhoto',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Photo di Package ' .$photo->package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\PackagePhoto', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Photo di Package ' .$photo->package->name, $logData);
 
         return redirect()->back()->with('success', 'Photo berhasil di hapus');
     }
@@ -572,7 +477,7 @@ class AdminPackageController extends Controller
     {
         $trashCount = PackageVideo::onlyTrashed()->count();
 
-        $package = Package::with('package_videos')->where('id', $id)->first();
+        $package = Package::with('package_videos')->where('id', $id)->firstOrFail();
         $package_videos = PackageVideo::where('package_id', $id)->get();
         return view('admin.package.videos', compact('package','package_videos','trashCount'));
     }
@@ -598,18 +503,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\PackageVideo',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Video di Package ' .$obj->package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\PackageVideo', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Video di Package ' .$obj->package->name, $logData);
 
         return redirect()->back()->with('success', 'Video is Inserted successfully');
     }
@@ -622,7 +516,7 @@ class AdminPackageController extends Controller
         // Simpan data lama
         $logData = $videos->getAttributes();
 
-        $package_video = PackageVideo::where('id',$id)->first();
+        $package_video = PackageVideo::where('id',$id)->firstOrFail();
         $package_video->delete();
 
         // Format log
@@ -632,18 +526,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\PackageVideo',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Video di Package ' .$package_video->package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\PackageVideo', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Video di Package ' .$package_video->package->name, $logData);
 
         return redirect()->back()->with('success', 'Video berhasil di hapus');
     }
@@ -652,7 +535,7 @@ class AdminPackageController extends Controller
     {
         $trashCount = PackageFaq::onlyTrashed()->count();
 
-        $package = Package::with('package_faqs')->where('id', $id)->first();
+        $package = Package::with('package_faqs')->where('id', $id)->firstOrFail();
         $package_faqs = PackageFaq::where('package_id', $id)->get();
         return view('admin.package.faqs', compact('package','package_faqs','trashCount'));
     }
@@ -680,18 +563,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\PackageFaq',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan FAQ di Package ' .$obj->package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\PackageFaq', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan FAQ di Package ' .$obj->package->name, $logData);
 
         return redirect()->back()->with('success', 'FAQ is Inserted successfully');
     }
@@ -704,7 +576,7 @@ class AdminPackageController extends Controller
         // Simpan data lama
         $logData = $faqs->getAttributes();
 
-        $package_faq = PackageFaq::where('id',$id)->first();
+        $package_faq = PackageFaq::where('id',$id)->firstOrFail();
         $package_faq->delete();
 
         // Format log
@@ -714,18 +586,7 @@ class AdminPackageController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\PackageFaq',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus FAQ di Package ' .$package_faq->package->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\PackageFaq', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus FAQ di Package ' .$package_faq->package->name, $logData);
 
         return redirect()->back()->with('success', 'FAQ berhasil di hapus');
     }

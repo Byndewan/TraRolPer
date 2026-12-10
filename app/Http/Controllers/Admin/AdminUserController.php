@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use App\Mail\Websitemail;
 use App\Models\Admin;
 use App\Models\Booking;
@@ -15,7 +16,6 @@ use App\Models\Message;
 use App\Models\MessageComment;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminUserController extends Controller
 {
@@ -49,7 +49,7 @@ class AdminUserController extends Controller
         ]);
 
         $finale_name = 'user_'.time().'.'.$request->photo->extension();
-        $request->photo->move(public_path('uploads/'), $finale_name);
+        \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $finale_name));
 
         $obj = new User();
         $obj->name = $request->name;
@@ -75,31 +75,20 @@ class AdminUserController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\User',
-            'subject_id' => $obj->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan User ' .$obj->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\User', $obj->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan User ' .$obj->name, $logData);
 
         return redirect()->route('admin_users')->with('success', 'User berhasil ditambahkan');
     }
 
     public function user_edit($id)
     {
-        $user = User::where('id', $id)->first();
+        $user = User::where('id', $id)->firstOrFail();
         return view('admin.user.user_edit', compact('user'));
     }
 
     public function user_edit_submit(Request $request, $id){
 
-        $user = User::where('id', $id)->first();
+        $user = User::where('id', $id)->firstOrFail();
 
         $request->validate([
             'name' =>'required',
@@ -125,7 +114,7 @@ class AdminUserController extends Controller
             unlink(public_path('uploads/').$user->photo);
 
             $final_name = 'user_'.time().'.'.$request->photo->extension();
-            $request->photo->move(public_path('uploads/'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
             $user->photo = $final_name;
         }
 
@@ -154,18 +143,7 @@ class AdminUserController extends Controller
         ];
 
         //simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\User',
-            'subject_id' => $user->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit User ' .$user->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\User', $user->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit User ' .$user->name, $logData);
 
         return redirect()->route('admin_users')->with('success', 'User berhasil di perbarui');
     }
@@ -192,7 +170,7 @@ class AdminUserController extends Controller
             return redirect()->back()->with('error', 'User can not be deleted because it has some Message Bookings');
         }
 
-        $user = User::where('id', $id)->first();
+        $user = User::where('id', $id)->firstOrFail();
         File::move(public_path('uploads/'.$user->photo), public_path('trash/'.$user->photo));
         $user->delete();
 
@@ -206,18 +184,7 @@ class AdminUserController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\User',
-            'subject_id' => $user->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus User ' .$user->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\User', $user->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus User ' .$user->name, $logData);
 
         return redirect()->route('admin_users')->with('success', 'User berhasil di hapus');
     }
@@ -230,34 +197,47 @@ class AdminUserController extends Controller
 
     public function message_detail($id)
     {
-        $user = User::where('id', $id)->first();
+        $message = Message::with('user')->findOrFail($id);
+        $user = $message->user;
+        $message_comments = MessageComment::where('message_id', $id)->orderBy('id')->get();
+        $chat = \App\Support\ChatPresenter::many($message_comments, 'Admin');
 
-        $message_comments = MessageComment::where('message_id',$id)->orderBy('id','desc')->get();
-        return view('admin.user.message_detail',compact('message_comments','id','user'));
+        return view('admin.user.message_detail', compact('message_comments', 'chat', 'id', 'user'));
     }
 
-    public function message_submit(Request $request,$id)
+    public function message_submit(Request $request, $id)
     {
-
-        // $admin_id = Admin::get();
+        $request->validate([
+            'comment' => ['required', 'string', 'max:2000'],
+        ]);
+        $message = Message::with('user')->findOrFail($id);
 
         $obj = new MessageComment();
-        $obj->message_id = $id;
-        $obj->sender_id = Auth::guard('admin')->user()->id;
+        $obj->message_id = $message->id;
+        $obj->sender_id = Auth::guard('admin')->id();
         $obj->type = 'Admin';
-        $obj->comment = $request->comment;
+        $obj->comment = trim($request->comment);
         $obj->save();
 
-        $message_link = route('user_message');
-        $subject = 'Admin Comment';
-        $message = 'Please click on the following link to see the new message from the admin:<br><a href="'.$message_link.'">See Message</a>';
+        if ($message->user?->email && \App\Support\ChatPresenter::shouldNotify($obj)) {
+            $body = 'Halo ' . e($message->user->name) . ',<br><br>Tim TripSummit membalas pesan Anda:<br><br>'
+                . nl2br(e(\Illuminate\Support\Str::limit($obj->comment, 500))) . '<br><br><a href="' . route('user_message') . '">Buka obrolan</a>';
+            Mail::to($message->user->email)->send(new Websitemail('Balasan dari TripSummit', $body));
+        }
 
-        $message_data = Message::with('user')->where('id',$id)->first();
-        $user_email = $message_data->user->email;
+        if ($request->expectsJson()) {
+            return response()->json(['messages' => \App\Support\ChatPresenter::many(collect([$obj]), 'Admin')]);
+        }
 
-        Mail::to($user_email)->send(new Websitemail($subject, $message));
+        return redirect()->back()->with('success', 'Pesan terkirim.');
+    }
 
-        return redirect()->back()->with('success','Message sent successfully');
+    public function message_poll(Request $request, $id)
+    {
+        Message::findOrFail($id);
+        $comments = MessageComment::where('message_id', $id)->where('id', '>', (int) $request->query('after', 0))->orderBy('id')->limit(100)->get();
+
+        return response()->json(['messages' => \App\Support\ChatPresenter::many($comments, 'Admin')]);
     }
 
 }

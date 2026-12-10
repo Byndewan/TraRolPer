@@ -37,7 +37,7 @@
                                                     <input type="file" name="photo" name="fileInput1"
                                                         class="file-input" accept="image/*">
                                                     <div class="drop-content">
-                                                        <span class="drop-title"> <i class="upload-icon">📷</i> Pilih
+                                                        <span class="drop-title"> <i class="fas fa-camera upload-icon"></i> Pilih
                                                             Foto</span>
                                                     </div>
                                                 </div>

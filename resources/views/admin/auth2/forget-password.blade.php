@@ -1,37 +1,18 @@
-@extends('admin.layout.master')
+@extends('admin.auth2.layout')
 
-@section('main_content')
-                <section class="section">
-                    <div class="container container-login">
-                        <div class="row">
-                            <div class="col-12 col-sm-8 offset-sm-2 col-md-6 offset-md-3 col-lg-6 offset-lg-3 col-xl-4 offset-xl-4">
-                                <div class="card card-primary border-box">
-                                    <div class="card-header card-header-auth">
-                                        <h4 class="text-center">Lupa Kata Sandi</h4>
-                                    </div>
-                                    <div class="card-body card-body-auth">
-                                        <form method="POST" action="{{ route('admin_forget_password_submit') }}">
-                                            @csrf
-                                            <div class="form-group">
-                                                <input type="email" class="form-control" name="email" placeholder="Alamat Email" autocomplete="off" autofocus>
-                                            </div>
-                                            <div class="form-group">
-                                                <button type="submit" class="btn btn-primary btn-lg w_100_p">
-                                                    Kirim Link Ke Email
-                                                </button>
-                                            </div>
-                                            <div class="form-group">
-                                                <div>
-                                                    <a href="{{ route('admin_login') }}">
-                                                        Kembali Ke Halaman Login
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            @endsection
+@section('title', 'Lupa Kata Sandi')
+
+@section('auth_content')
+    <h1>Lupa kata sandi?</h1>
+    <p class="text-muted">Masukkan email admin, kami kirimkan tautan untuk mengatur ulang kata sandi.</p>
+
+    <form method="POST" action="{{ route('admin_forget_password_submit') }}" class="d-grid gap-3">
+        @csrf
+        <div>
+            <label for="email" class="form-label">Email</label>
+            <input type="email" class="form-control" id="email" name="email" value="{{ old('email') }}" placeholder="admin@email.com" autocomplete="username" required autofocus>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100">Kirim Tautan Reset</button>
+        <a href="{{ route('admin_login') }}" class="text-center small fw-semibold"><i class="fas fa-arrow-left me-1"></i> Kembali ke halaman masuk</a>
+    </form>
+@endsection

@@ -1,64 +1,35 @@
-@extends('front.layout.master')
+@extends('front.layout.auth')
 
-@section('main_content')
-@php
-   $setting = App\Models\Setting::where('id', 1)->first();
-@endphp
-    <div class="page-top" style="background-image: url({{ asset('uploads/'.$setting->banner) }})">
-    <div class="container">
-        <div class="row">
-            <div class="col-md-12">
-                <h2>Login</h2>
-                <div class="breadcrumb-container">
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="{{ route('home') }}">Beranda</a></li>
-                        <li class="breadcrumb-item active">Login</li>
-                    </ol>
-                </div>
+@section('title', __('Masuk'))
+@section('robots', 'noindex, follow')
+
+@section('auth_form')
+    <h1>{{ __('Selamat datang kembali') }}</h1>
+    <p class="text-muted mb-4">{{ __('Masuk untuk melanjutkan pemesanan dan melihat perjalanan Anda.') }}</p>
+
+    @include('front.partials.google_button')
+
+    <form action="{{ route('login_submit') }}" method="post" class="d-grid gap-3">
+        @csrf
+        <div>
+            <label for="email" class="form-label">{{ __('Email') }}</label>
+            <div class="input-icon">
+                <i class="far fa-envelope"></i>
+                <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="email" placeholder="nama@email.com">
             </div>
         </div>
-    </div>
-</div>
-
-<div class="page-content pt_70 pb_70">
-    <div class="container">
-        <div class="row justify-content-center">
-            <div class="col-xl-4 col-lg-5 col-md-6 col-sm-12">
-                <div class="login-form">
-                    <form action="{{ route('login_submit') }}" method="post">
-                        @csrf
-                        <div class="mb-3">
-                            <label for="" class="form-label">Alamat Email</label>
-                            <input type="text" class="form-control" name="email" value="{{ old('email') }}">
-                        </div>
-                        {{-- <div class="mb-3">
-                            <label for="" class="form-label">Kata Sandi</label>
-                            <input type="password" class="form-control" name="password">
-                        </div> --}}
-                        <div class="mb-3">
-                            <div class="form-group position-relative">
-                                <label for="password" class="form-label">Kata Sandi</label>
-                                <div class="input-group">
-                                    <input type="password" class="form-control password-field" id="password" name="password">
-                                    <button type="button" class="btn btn-outline-secondary toggle-password">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <button type="submit" class="btn btn-primary bg-website">
-                                Login
-                            </button>
-                            <a href="{{ route('forget_password') }}" class="primary-color">Lupa Kata Sandi?</a>
-                        </div>
-                    </form>
-                    <div class="mb-3">
-                        <a href="{{ route('registration') }}" class="primary-color">Belum Punya Akun? Daftar Sekarang!</a>
-                    </div>
-                </div>
+        <div>
+            <div class="d-flex justify-content-between align-items-baseline">
+                <label for="password" class="form-label">{{ __('Kata sandi') }}</label>
+                <a href="{{ route('forget_password') }}" class="small fw-semibold">{{ __('Lupa kata sandi?') }}</a>
+            </div>
+            <div class="password-wrap">
+                <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" required autocomplete="current-password">
+                <button type="button" class="toggle-password" aria-label="{{ __('Tampilkan kata sandi') }}" aria-pressed="false"><i class="far fa-eye"></i></button>
             </div>
         </div>
-    </div>
-</div>
+        <button type="submit" class="btn btn-primary btn-lg w-100 mt-1">{{ __('Masuk') }}</button>
+    </form>
+
+    <p class="text-center text-muted mt-4 mb-0">{{ __('Belum punya akun?') }} <a href="{{ route('registration') }}" class="fw-semibold">{{ __('Daftar sekarang') }}</a></p>
 @endsection

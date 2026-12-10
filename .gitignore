@@ -21,3 +21,7 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# File lokal berisi catatan/kredensial & dump database (jangan di-commit)
+kodingan.txt
+*.sql

@@ -1,86 +1,53 @@
-@extends('front.layout.master')
+@extends('front.layout.auth')
 
-@section('main_content')
-@php
-   $setting = App\Models\Setting::where('id', 1)->first();
-@endphp
-    <div class="page-top" style="background-image: url({{ asset('uploads/'.$setting->banner) }})">
-    <div class="container">
-        <div class="row">
-            <div class="col-md-12">
-                <h2>Buat Akun Baru</h2>
-                <div class="breadcrumb-container">
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="{{ route('home') }}">Beranda</a></li>
-                        <li class="breadcrumb-item active">Buat Akun Baru</li>
-                    </ol>
+@section('title', __('Daftar'))
+@section('robots', 'noindex, follow')
+@section('auth_visual_title', __('Gabung dan mulai rencanakan liburanmu.'))
+
+@section('auth_form')
+    <h1>{{ __('Buat akun baru') }}</h1>
+    <p class="text-muted mb-4">{{ __('Gratis, hanya butuh satu menit.') }}</p>
+
+    @include('front.partials.google_button')
+
+    <form action="{{ route('registration_submit') }}" method="post" class="d-grid gap-3">
+        @csrf
+        <div>
+            <label for="name" class="form-label">{{ __('Nama lengkap') }}</label>
+            <div class="input-icon">
+                <i class="far fa-user"></i>
+                <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name') }}" required autocomplete="name">
+            </div>
+        </div>
+        <div>
+            <label for="email" class="form-label">{{ __('Email') }}</label>
+            <div class="input-icon">
+                <i class="far fa-envelope"></i>
+                <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email" value="{{ old('email') }}" required autocomplete="email" placeholder="nama@email.com">
+            </div>
+        </div>
+        <div class="row g-3">
+            <div class="col-sm-6">
+                <label for="password" class="form-label">{{ __('Kata sandi') }}</label>
+                <div class="password-wrap">
+                    <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" required autocomplete="new-password" minlength="8">
+                    <button type="button" class="toggle-password" aria-label="{{ __('Tampilkan kata sandi') }}" aria-pressed="false"><i class="far fa-eye"></i></button>
+                </div>
+            </div>
+            <div class="col-sm-6">
+                <label for="retype_password" class="form-label">{{ __('Ulangi kata sandi') }}</label>
+                <div class="password-wrap">
+                    <input type="password" class="form-control @error('retype_password') is-invalid @enderror" id="retype_password" name="retype_password" required autocomplete="new-password">
+                    <button type="button" class="toggle-password" aria-label="{{ __('Tampilkan kata sandi') }}" aria-pressed="false"><i class="far fa-eye"></i></button>
                 </div>
             </div>
         </div>
-    </div>
-</div>
+        <p class="xsmall text-muted mb-0">
+            {{ __('Dengan mendaftar, Anda menyetujui') }} <a href="{{ route('terms') }}">{{ __('Ketentuan Penggunaan') }}</a>
+            {{ __('dan') }} <a href="{{ route('privacy') }}">{{ __('Kebijakan Privasi') }}</a>.
+        </p>
+        <button type="submit" class="btn btn-primary btn-lg w-100">{{ __('Buat Akun') }}</button>
+    </form>
 
-<div class="page-content pt_70 pb_70">
-        <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-xl-4 col-lg-5 col-md-6 col-sm-12">
-                    <div class="login-form">
-                        <form action="{{ route('registration_submit') }}" method="post">
-                            @csrf
-                        <div class="mb-3">
-                            <label for="" class="form-label">Nama *</label>
-                            <input type="text" class="form-control" name="name" value="{{ old('name') }}">
-                        </div>
-                        <div class="mb-3">
-                            <label for="" class="form-label">Alamat Email *</label>
-                            <input type="text" class="form-control" name="email" value="{{ old('email') }}">
-                        </div>
-
-                        <div class="mb-3">
-                            <div class="form-group position-relative">
-                                <label for="password" class="form-label">Kata Sandi</label>
-                                <div class="input-group">
-                                    <input type="password" class="form-control password-field" id="password" name="password">
-                                    <button type="button" class="btn btn-outline-secondary toggle-password">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <div class="form-group position-relative">
-                                <label for="retype_password" class="form-label">Konfirmasi Kata Sandi</label>
-                                <div class="input-group">
-                                    <input type="password" class="form-control password-field" id="retype_password" name="retype_password">
-                                    <button type="button" class="btn btn-outline-secondary toggle-password">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        {{-- <div class="mb-3">
-                            <label for="" class="form-label">Kata Sandi *</label>
-                            <input type="password" class="form-control" name="password">
-                        </div>
-                        <div class="mb-3">
-                            <label for="" class="form-label">Ulangi Kata Sandi *</label>
-                            <input type="password" class="form-control" name="retype_password">
-                        </div> --}}
-
-                        <div class="mb-3">
-                            <button type="submit" class="btn btn-primary bg-website">
-                                Buat Akun
-                            </button>
-                        </div>
-                    </form>
-                        <div class="mb-3">
-                            <a href="{{ route('login') }}" class="primary-color">Sudah Punya Akun? Login Sekarang</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <p class="text-center text-muted mt-4 mb-0">{{ __('Sudah punya akun?') }} <a href="{{ route('login') }}" class="fw-semibold">{{ __('Masuk') }}</a></p>
 @endsection

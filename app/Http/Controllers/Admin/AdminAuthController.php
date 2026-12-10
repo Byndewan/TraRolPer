@@ -4,14 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Helpers\AccessHelper;
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use App\Mail\Websitemail;
 use App\Models\admin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Log;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminAuthController extends Controller
 {
@@ -116,7 +117,7 @@ class AdminAuthController extends Controller
             }
 
             $final_name = 'admin_' . time() . '.' . $request->photo->extension();
-            $request->photo->move(public_path('uploads'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads'), $final_name));
             $admin->photo = $final_name;
         }
 
@@ -162,18 +163,7 @@ class AdminAuthController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => $admin->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\Admin',
-            'subject_id' => $admin->id,
-            'description' => 'Admin Mengedit Profile.',
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\Admin', $admin->id, 'Admin Mengedit Profile.', $logData);
 
         return redirect()->back()->with('success', 'Profile is Updated!');
     }
@@ -194,11 +184,12 @@ class AdminAuthController extends Controller
             return redirect()->back()->with('error', 'Email is not found');
         }
 
-        $token = hash('sha256', time());
-        $admin->token = $token;
+        $token = Str::random(64);
+        $admin->token = hash('sha256', $token);
+        $admin->token_created_at = now();
         $admin->update();
 
-        $reset_link = url('admin/reset-password/' . $token . '/' . $request->email);
+        $reset_link = route('admin_reset_password', ['token' => $token, 'email' => $request->email]);
         $subject = 'Password Reset';
         $message = 'To reset password, please click on the link below:<br>';
         $message .= "<a href='" . $reset_link . "'>Click Here</a>";
@@ -210,9 +201,8 @@ class AdminAuthController extends Controller
 
     public function reset_password($token, $email)
     {
-        $admin = Admin::where('token', $token)->where('email', $email)->first();
-        if (!$admin) {
-            return redirect()->route('admin_login')->with('error', 'Token or email is not correct');
+        if (!$this->findAdminByResetToken($token, $email)) {
+            return redirect()->route('admin_login')->with('error', 'Link reset password tidak valid atau sudah kedaluwarsa.');
         }
 
         return view('admin.auth2.reset-password', compact('token', 'email'));
@@ -221,17 +211,15 @@ class AdminAuthController extends Controller
     public function reset_password_submit(Request $request, $token, $email)
     {
         $request->validate([
-            'password' => ['required'],
+            'password' => ['required', 'min:8'],
             'confirm_password' => ['required', 'same:password'],
         ]);
 
-        // Cari user berdasarkan token dan email
-        $user = Admin::where('token', $request->token)
-                    ->where('email', $request->email)
-                    ->first();
+        // Cari admin berdasarkan token (dari URL) dan email, sekaligus cek masa berlaku
+        $user = $this->findAdminByResetToken($token, $email);
 
         if (!$user) {
-            return redirect()->back()->with('error', 'Invalid token or email.');
+            return redirect()->route('admin_login')->with('error', 'Link reset password tidak valid atau sudah kedaluwarsa.');
         }
 
         // Cek apakah password baru sama dengan password lama
@@ -241,9 +229,19 @@ class AdminAuthController extends Controller
 
         // Update password baru
         $user->password = Hash::make($request->password);
-        $user->token = ''; // Kosongkan token setelah reset password
+        $user->token = null; // Kosongkan token setelah reset password
+        $user->token_created_at = null;
         $user->save();
 
         return redirect()->route('admin_login')->with('success', 'Password berhasil direset. Silakan login.');
+    }
+
+    private function findAdminByResetToken($token, $email)
+    {
+        return Admin::where('token', hash('sha256', $token))
+            ->where('email', $email)
+            ->whereNotNull('token_created_at')
+            ->where('token_created_at', '>=', now()->subMinutes(60))
+            ->first();
     }
 }

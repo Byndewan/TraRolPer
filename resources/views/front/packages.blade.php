@@ -1,244 +1,152 @@
 @extends('front.layout.master')
 
+@section('title', __('Paket Wisata'))
+@section('meta_description', __('Bandingkan paket wisata TripSummit berdasarkan harga, destinasi, dan rating.'))
+
 @section('main_content')
     @php
-   $setting = App\Models\Setting::where('id', 1)->first();
-@endphp
-    <div class="page-top" style="background-image: url({{ asset('uploads/'.$setting->banner) }})">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-12">
-                    <h2>Semua Paket</h2>
-                    <div class="breadcrumb-container">
-                        <ol class="breadcrumb">
-                            <li class="breadcrumb-item"><a href="{{ route('home') }}">Beranda</a></li>
-                            <li class="breadcrumb-item active">Semua Paket</li>
-                        </ol>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+        $activeDest = $destinations->firstWhere('id', $form_destination_id);
+        $activeFilters = array_filter([
+            'name' => $form_name ? '"' . $form_name . '"' : null,
+            'destination_id' => $activeDest?->name,
+            'min_price' => $form_min_price ? __('Min') . ' Rp' . number_format((float) $form_min_price, 0, ',', '.') : null,
+            'max_price' => $form_max_price ? __('Maks') . ' Rp' . number_format((float) $form_max_price, 0, ',', '.') : null,
+            'review' => ($form_review && $form_review !== 'all') ? $form_review . '+ ' . __('bintang') : null,
+        ]);
+        $ratingOptions = ['all' => __('Semua rating'), '4.5' => '4.5+', '4' => '4+', '3.5' => '3.5+', '3' => '3+'];
+    @endphp
 
-    <div class="package pt_70 pb_50">
+    @include('front.partials.page_hero', [
+        'title' => __('Paket Wisata'),
+        'subtitle' => __('Temukan paket yang pas: filter berdasarkan destinasi, budget, dan rating.'),
+        'crumbs' => [__('Paket') => null],
+        'compact' => true,
+    ])
+
+    <section class="section-sm">
         <div class="container">
-            <div class="row">
-                <div class="col-lg-4 col-md-6">
-                    <div class="package-sidebar">
-                        <form action="{{ route('packages') }}" method="get">
-                            <div class="widget">
-                                <h2>Cari Paket</h2>
-                                <div class="box">
-                                    <div class="row">
-                                        <div class="col-md-12">
-                                            <input type="text" name="name" class="form-control"
-                                                placeholder="Nama Paket ..." value="{{ $form_name }}">
-                                        </div>
+            <div class="row g-4">
+                {{-- Filter: inline di desktop, offcanvas di mobile --}}
+                <div class="col-lg-3">
+                    <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="filterPanel" aria-labelledby="filterPanelLabel">
+                        <div class="offcanvas-header d-lg-none">
+                            <h2 class="h5 m-0" id="filterPanelLabel">{{ __('Filter') }}</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#filterPanel" aria-label="{{ __('Tutup') }}"></button>
+                        </div>
+                        <div class="offcanvas-body p-3 p-lg-0">
+                            <form action="{{ route('packages') }}" method="GET" id="filterForm" class="filter-card w-100">
+                                <div class="filter-group">
+                                    <h3><label for="f-name">{{ __('Kata kunci') }}</label></h3>
+                                    <div class="input-icon">
+                                        <i class="fas fa-search"></i>
+                                        <input type="text" id="f-name" name="name" class="form-control" placeholder="{{ __('Nama paket') }}" value="{{ $form_name }}">
                                     </div>
                                 </div>
-                            </div>
-                            <div class="widget">
-                                <h2>Filter berdasarkan harga</h2>
-                                <div class="box">
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <input type="text" name="min_price" value="{{ $form_min_price }}" class="form-control" placeholder="Min">
-                                        </div>
-                                        <div class="col-md-6">
-                                            <input type="text" name="max_price" value="{{ $form_max_price }}" class="form-control" placeholder="Max">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="widget">
-                                <h2>Filter berdasarkan destinasi</h2>
-                                <div class="box">
-                                    <select name="destination_id" class="form-select">
-                                        <option value="">Semua</option>
+                                <div class="filter-group">
+                                    <h3><label for="f-dest">{{ __('Destinasi') }}</label></h3>
+                                    <select name="destination_id" id="f-dest" class="form-select">
+                                        <option value="">{{ __('Semua destinasi') }}</option>
                                         @foreach ($destinations as $destination)
-                                            <option value="{{ $destination->id }}" @if ($form_destination_id == $destination->id) selected @endif >{{ $destination->name }}</option>
+                                            <option value="{{ $destination->id }}" @selected($form_destination_id == $destination->id)>{{ $destination->name }}</option>
                                         @endforeach
                                     </select>
                                 </div>
-                            </div>
-                            <div class="widget">
-                                <h2>Filter berdasarkan ulasan</h2>
-                                <div class="box">
-                                    <div class="form-check form-check-review form-check-review-1">
-                                        <input name="review" class="form-check-input" type="radio" name="reviewRadios"
-                                            id="reviewRadiosAll" value="all" @if($form_review == 'all' || $form_review == null) checked @endif>
-                                        <label class="form-check-label" for="reviewRadiosAll">
-                                            Semua
-                                        </label>
-                                    </div>
-                                    <div class="form-check form-check-review">
-                                        <input name="review" class="form-check-input" type="radio" name="reviewRadios"
-                                            id="reviewRadios1" value="5" @if($form_review == '5') checked @endif>
-                                        <label class="form-check-label" for="reviewRadios1">
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                        </label>
-                                    </div>
-                                    <div class="form-check form-check-review">
-                                        <input name="review" class="form-check-input" type="radio" name="reviewRadios"
-                                            id="reviewRadios2" value="4.5" @if($form_review == '4.5') checked @endif>
-                                        <label class="form-check-label" for="reviewRadios2">
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star-half-alt"></i>
-                                        </label>
-                                    </div>
-                                    <div class="form-check form-check-review">
-                                        <input name="review" class="form-check-input" type="radio" name="reviewRadios"
-                                            id="reviewRadios3" value="4" @if($form_review == '4') checked @endif>
-                                        <label class="form-check-label" for="reviewRadios3">
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                        </label>
-                                    </div>
-                                    <div class="form-check form-check-review">
-                                        <input name="review" class="form-check-input" type="radio" name="reviewRadios"
-                                            id="reviewRadios4" value="3.5" @if($form_review == '3.5') checked @endif>
-                                        <label class="form-check-label" for="reviewRadios4">
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star-half-alt"></i>
-                                        </label>
-                                    </div>
-                                    <div class="form-check form-check-review">
-                                        <input name="review" class="form-check-input" type="radio" name="reviewRadios"
-                                            id="reviewRadios5" value="3" @if($form_review == '3') checked @endif>
-                                        <label class="form-check-label" for="reviewRadios5">
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                        </label>
-                                    </div>
-                                    <div class="form-check form-check-review">
-                                        <input name="review" class="form-check-input" type="radio" name="reviewRadios"
-                                            id="reviewRadios6" value="2.5" @if($form_review == '2.5') checked @endif>
-                                        <label class="form-check-label" for="reviewRadios6">
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star-half-alt"></i>
-                                        </label>
-                                    </div>
-                                    <div class="form-check form-check-review">
-                                        <input name="review" class="form-check-input" type="radio" name="reviewRadios"
-                                            id="reviewRadios7" value="2" @if($form_review == '2') checked @endif>
-                                        <label class="form-check-label" for="reviewRadios7">
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star"></i>
-                                        </label>
-                                    </div>
-                                    <div class="form-check form-check-review">
-                                        <input name="review" class="form-check-input" type="radio" name="reviewRadios"
-                                            id="reviewRadios8" value="1.5" @if($form_review == '1.5') checked @endif>
-                                        <label class="form-check-label" for="reviewRadios8">
-                                            <i class="fas fa-star"></i>
-                                            <i class="fas fa-star-half-alt"></i>
-                                        </label>
-                                    </div>
-                                    <div class="form-check form-check-review">
-                                        <input name="review" class="form-check-input" type="radio"
-                                            name="reviewRadios" id="reviewRadios9" value="1" @if($form_review == '1') checked @endif>
-                                        <label class="form-check-label" for="reviewRadios9">
-                                            <i class="fas fa-star"></i>
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="filter-button">
-                                <button class="btn btn-primary">Filter</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-                <div class="col-lg-8 col-md-6">
-                    <div class="row">
-
-
-                        @foreach ($packages as $item)
-                            <div class="col-lg-6 col-md-6">
-                                <div class="item pb_25">
-                                    <div class="photo">
-                                        <a href="{{ route('package', $item->slug) }}"><img
-                                                src="{{ asset('uploads/' . $item->featured_photo) }}" alt=""></a>
-                                        <div class="wishlist">
-                                            <a href="{{ route('wishlist', $item->id) }}"><i class="far fa-heart"></i></a>
+                                <div class="filter-group">
+                                    <h3>{{ __('Harga per orang') }}</h3>
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <label for="f-min" class="visually-hidden">{{ __('Harga minimum') }}</label>
+                                            <input type="number" min="0" step="50000" id="f-min" name="min_price" value="{{ $form_min_price }}" class="form-control" placeholder="{{ __('Min') }}">
+                                        </div>
+                                        <div class="col-6">
+                                            <label for="f-max" class="visually-hidden">{{ __('Harga maksimum') }}</label>
+                                            <input type="number" min="0" step="50000" id="f-max" name="max_price" value="{{ $form_max_price }}" class="form-control" placeholder="{{ __('Maks') }}">
                                         </div>
                                     </div>
-                                    <div class="text">
-                                        <div class="price">
-                                            Rp{{ number_format($item->price) }} @if ($item->old_price != '')
-                                                <del>Rp{{ number_format($item->old_price) }}</del>
+                                </div>
+                                <div class="filter-group">
+                                    <h3>{{ __('Rating') }}</h3>
+                                    @foreach ($ratingOptions as $value => $label)
+                                        <label class="rating-opt">
+                                            <input type="radio" class="form-check-input m-0" name="review" value="{{ $value }}"
+                                                @checked(($form_review ?? 'all') == $value)>
+                                            @if ($value === 'all')
+                                                <span>{{ $label }}</span>
+                                            @else
+                                                @include('front.partials.stars', ['rating' => (float) $value])
+                                                <span class="small text-muted">{{ $label }}</span>
                                             @endif
-                                        </div>
-                                        <h2>
-                                            <a href="{{ route('package', $item->slug) }}">{{ $item->name }}</a>
-                                        </h2>
-                                        @if($item->total_score || $item->total_rating)
-                                        <div class="review">
-                                            @php
-                                                $rating = $item->total_score / $item->total_rating;
-                                            @endphp
-                                            @for ($i = 1; $i <= 5; $i++)
-                                                @if ($i <= $rating)
-                                                    <i class="fas fa-star"></i>
-                                                @elseif($i - 0.5 <= $rating)
-                                                    <i class="fas fa-star-half-alt"></i>
-                                                @else
-                                                    <i class="far fa-star"></i>
-                                                @endif
-                                            @endfor
-                                            ({{ $item->reviews->count() }} Ulasan)
-                                        </div>
-                                        @else
-                                        <div class="review">
-                                            @for($i=1; $i<=5; $i++)
-                                                <i class="far fa-star"></i>
-                                            @endfor
-                                            ({{ $item->reviews->count() }} Ulasan)
-                                        </div>
-                                        @endif
-                                        <div class="element">
-                                            <div class="element-left">
-                                                <i class="fas fa-plane-departure"></i> {{ $item->destination->name }}
-                                            </div>
-                                            <div class="element-right">
-                                                <i class="fas fa-th-large"></i> {{ $item->package_amenities->count() }}
-                                                Fasilitas
-                                            </div>
-                                        </div>
-                                        <div class="element">
-                                            <div class="element-left">
-                                                <i class="fas fa-users"></i> {{ $item->tours->count() }} Tur
-                                            </div>
-                                            <div class="element-right">
-                                                <i class="fas fa-clock"></i> {{ $item->package_itinerary->count() }} Hari
-                                            </div>
-                                        </div>
-                                    </div>
+                                        </label>
+                                    @endforeach
                                 </div>
-                            </div>
-                        @endforeach
-                    </div>
-                    <div class="row">
-                        <div class="col-md-12">
-                            {{ $packages->appends($_GET)->links() }}
+                                <input type="hidden" name="sort" value="{{ $form_sort }}">
+                                <div class="d-grid gap-2 pt-2">
+                                    <button type="submit" class="btn btn-primary"><i class="fas fa-sliders-h"></i>{{ __('Terapkan Filter') }}</button>
+                                    @if ($activeFilters)
+                                        <a href="{{ route('packages') }}" class="btn btn-ghost btn-sm">{{ __('Reset filter') }}</a>
+                                    @endif
+                                </div>
+                            </form>
                         </div>
                     </div>
                 </div>
+
+                <div class="col-lg-9">
+                    <div class="results-bar">
+                        <div>
+                            <b class="text-ink">{{ __(':n paket ditemukan', ['n' => $packages->total()]) }}</b>
+                            @if ($activeFilters)
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                    @foreach ($activeFilters as $key => $label)
+                                        <a href="{{ request()->fullUrlWithoutQuery([$key, 'page']) }}" class="chip chip-outline" aria-label="{{ __('Hapus filter :f', ['f' => $label]) }}">
+                                            {{ $label }} <i class="fas fa-times small"></i>
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                        <div class="d-flex gap-2 align-items-center">
+                            <button class="btn btn-ghost btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#filterPanel" aria-controls="filterPanel">
+                                <i class="fas fa-sliders-h"></i>{{ __('Filter') }}
+                                @if ($activeFilters)<span class="badge bg-primary">{{ count($activeFilters) }}</span>@endif
+                            </button>
+                            <form action="{{ route('packages') }}" method="GET" class="d-flex align-items-center gap-2">
+                                @foreach (request()->except(['sort', 'page']) as $k => $v)
+                                    @if (is_scalar($v))<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
+                                @endforeach
+                                <label for="sort" class="small text-muted d-none d-sm-inline">{{ __('Urutkan') }}</label>
+                                <select name="sort" id="sort" class="form-select" data-autosubmit>
+                                    <option value="latest" @selected($form_sort === 'latest')>{{ __('Terbaru') }}</option>
+                                    <option value="price_asc" @selected($form_sort === 'price_asc')>{{ __('Harga termurah') }}</option>
+                                    <option value="price_desc" @selected($form_sort === 'price_desc')>{{ __('Harga termahal') }}</option>
+                                    <option value="rating" @selected($form_sort === 'rating')>{{ __('Rating tertinggi') }}</option>
+                                    <option value="popular" @selected($form_sort === 'popular')>{{ __('Terpopuler') }}</option>
+                                </select>
+                                <noscript><button class="btn btn-ghost btn-sm">{{ __('Terapkan') }}</button></noscript>
+                            </form>
+                        </div>
+                    </div>
+
+                    @if ($packages->isEmpty())
+                        @include('front.partials.empty', [
+                            'icon' => 'fas fa-search-location',
+                            'title' => __('Belum ada paket yang cocok'),
+                            'text' => __('Coba longgarkan filter atau ganti kata kunci pencarian.'),
+                            'actionUrl' => route('packages'),
+                            'actionLabel' => __('Lihat Semua Paket'),
+                        ])
+                    @else
+                        <div class="row g-4">
+                            @foreach ($packages as $item)
+                                <div class="col-md-6 col-xl-4" data-reveal data-reveal-delay="{{ ($loop->index % 3) * 70 }}">
+                                    @include('front.partials.package_card', ['item' => $item])
+                                </div>
+                            @endforeach
+                        </div>
+                        {{ $packages->links() }}
+                    @endif
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 @endsection

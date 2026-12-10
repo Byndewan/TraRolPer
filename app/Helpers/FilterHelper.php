@@ -1,17 +1,18 @@
 <?php
 
 namespace App\Helpers;
+
 class FilterHelper
 {
     public static function containsBadWords($text)
     {
-        $badWords = include storage_path('app/badwords.php');
-        
-        foreach ($badWords as $word) {
-            if (stripos($text, $word) !== false) {
+        foreach (config('badwords', []) as $word) {
+            // cocokkan kata utuh supaya "tai" tidak menangkap "pantai"
+            if (preg_match('/\b' . preg_quote($word, '/') . '\b/iu', (string) $text)) {
                 return true; // Ada kata kasar
             }
         }
+
         return false; // Aman
     }
 }

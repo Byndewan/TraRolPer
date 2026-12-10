@@ -1,254 +1,103 @@
-@php
-   $setting = App\Models\Setting::where('id', 1)->first();
-@endphp
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>TripSummit</title>
+    <meta name="theme-color" content="#0f766e">
+    @php
+        // @section('x', $nilai) sudah di-escape Blade; decode dulu agar tidak ter-escape dua kali di bawah
+        $seoSection = fn ($name) => trim(html_entity_decode($__env->yieldContent($name), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $seoTitle = $seoSection('title');
+        $seoTitle = $seoTitle !== '' ? $seoTitle . ' | TripSummit' : 'TripSummit — ' . __('Paket Wisata & Tur Terpercaya');
+        $seoDescription = \Illuminate\Support\Str::limit(
+            trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($seoSection('meta_description')), ENT_QUOTES | ENT_HTML5, 'UTF-8')))
+            ?: __('Pesan paket wisata, jelajahi destinasi, dan rencanakan perjalanan Anda bersama TripSummit.'), 160);
+        $seoImage = $seoSection('og_image') ?: asset('uploads/' . ($setting->banner ?: $setting->logo));
+    @endphp
+    <title>{{ $seoTitle }}</title>
+    <meta name="description" content="{{ $seoDescription }}">
+    <meta name="robots" content="@yield('robots', 'index, follow')">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <meta property="og:site_name" content="TripSummit">
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:title" content="{{ $seoTitle }}">
+    <meta property="og:description" content="{{ $seoDescription }}">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{{ $seoImage }}">
+    <meta property="og:locale" content="{{ app()->getLocale() === 'en' ? 'en_US' : 'id_ID' }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $seoTitle }}">
+    <meta name="twitter:description" content="{{ $seoDescription }}">
+    <meta name="twitter:image" content="{{ $seoImage }}">
+    @stack('head')
 
-    <link rel="icon" type="image/png" href="{{ asset('uploads/'.$setting->favicon) }}">
+    @if ($setting->favicon && file_exists(public_path('uploads/' . $setting->favicon)))
+        <link rel="icon" type="image/png" href="{{ asset('uploads/' . $setting->favicon) }}">
+    @endif
 
-    <!-- All CSS -->
-    <link rel="stylesheet" href="{{ asset('dist-front/css/bootstrap.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist-front/css/bootstrap-datepicker.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist-front/css/animate.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist-front/css/magnific-popup.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist-front/css/owl.carousel.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist-front/css/select2.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist-front/css/select2-bootstrap.min.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ asset('dist/css/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ asset('dist-front/css/all.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist/css/iziToast.min.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist-front/css/meanmenu.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist-front/css/spacing.css') }}">
-    <link rel="stylesheet" href="{{ asset('dist-front/css/style.css') }}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <link rel="stylesheet" href="{{ asset('dist-front/css/magnific-popup.css') }}">
+    <link rel="stylesheet" href="{{ asset('dist-front/css/app.css') }}?v={{ filemtime(public_path('dist-front/css/app.css')) }}">
+    @stack('styles')
 
-    <!-- All Javascripts -->
     <script src="{{ asset('dist-front/js/jquery-3.6.1.min.js') }}"></script>
-    <script src="{{ asset('dist-front/js/bootstrap.min.js') }}"></script>
-    <script src="{{ asset('dist/js/iziToast.min.js') }}"></script>
-    <script src="{{ asset('dist-front/js/bootstrap-datepicker.min.js') }}"></script>
-    <script src="{{ asset('dist-front/js/jquery.magnific-popup.min.js') }}"></script>
-    <script src="{{ asset('dist-front/js/owl.carousel.min.js') }}"></script>
-    <script src="{{ asset('dist-front/js/wow.min.js') }}"></script>
-    <script src="{{ asset('dist-front/js/select2.full.js') }}"></script>
-    <script src="{{ asset('dist-front/js/jquery.waypoints.min.js') }}"></script>
-    <script src="{{ asset('dist-front/js/moment.min.js') }}"></script>
-    <script src="{{ asset('dist-front/js/counterup.min.js') }}"></script>
-    <script src="{{ asset('dist-front/js/multi-countdown.js') }}"></script>
-    <script src="{{ asset('dist-front/js/jquery.meanmenu.js') }}"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
-
 </head>
 
-<body>
-    <div class="top">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-6 left-side">
-                    <ul>
-                        <li class="phone-text"><i class="fas fa-phone"></i> {{ $setting->top_bar_phone }}</li>
-                        <li class="email-text"><i class="fas fa-envelope"></i> {{ $setting->top_bar_email }}</li>
-                    </ul>
-                </div>
-                <div class="col-md-6 right-side">
-                    <ul class="right">
-                        @if (Auth::guard('web')->check())
-                        <li class="menu">
-                            <a href="{{ route('user_dashboard') }}"><i class="fas fa-sign-in-alt"></i> Dashboard</a>
-                        </li>
-                        <li class="menu">
-                            <a href="{{ route('logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
-                        </li>
-                        @else
-                        <li class="menu">
-                            <a href="{{ route('login') }}"><i class="fas fa-sign-in-alt"></i> Login</a>
-                        </li>
-                        <li class="menu">
-                            <a href="{{ route('registration') }}"><i class="fas fa-user"></i> Daftar</a>
-                        </li>
-                        @endif
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
+<body class="has-tabbar @yield('body_class')">
+    <a href="#main" class="skip-link">{{ __('Langsung ke konten') }}</a>
 
     @include('front.layout.nav')
 
-    @yield('main_content')
+    <main id="main">
+        @yield('main_content')
+    </main>
 
-    <div class="footer pt_70">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-3 col-md-6">
-                    <div class="item pb_50">
-                        <h2 class="heading">Halaman Penting</h2>
-                        <ul class="useful-links">
-                            <li><a href="{{ route('home') }}"><i class="fas fa-angle-right"></i> Beranda</a></li>
-                            <li><a href="{{ route('destinations') }}"><i class="fas fa-angle-right"></i> Destinasi</a></li>
-                            <li><a href="{{ route('packages') }}"><i class="fas fa-angle-right"></i> Paket</a></li>
-                            <li><a href="{{ route('blog') }}"><i class="fas fa-angle-right"></i> Blog</a></li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6">
-                    <div class="item pb_50">
-                        <h2 class="heading">Tautan Berguna</h2>
-                        <ul class="useful-links">
-                            <li><a href="{{ route('faq') }}"><i class="fas fa-angle-right"></i> Pertanyaan</a></li>
-                            <li><a href="{{ route('terms') }}"><i class="fas fa-angle-right"></i> Ketentuan Penggunaan</a></li>
-                            <li><a href="{{ route('privacy') }}"><i class="fas fa-angle-right"></i> Kebijakan Privasi</a></li>
-                            <li><a href="{{ route('contact') }}"><i class="fas fa-angle-right"></i> Kontak</a></li>
-                        </ul>
-                    </div>
-                </div>
+    @include('front.layout.footer')
 
-                <div class="col-lg-3 col-md-6">
-                    <div class="item pb_50">
-                        <h2 class="heading">Kontak</h2>
-                        <div class="list-item">
-                            <div class="left">
-                                <i class="fas fa-map-marker-alt"></i>
-                            </div>
-                            <div class="right">
-                                {{ $setting->footer_address }}
-                            </div>
-                        </div>
-                        <div class="list-item">
-                            <div class="left">
-                                <i class="fas fa-phone"></i>
-                            </div>
-                            <div class="right">{{ $setting->footer_phone }}</div>
-                        </div>
-                        <div class="list-item">
-                            <div class="left">
-                                <i class="fas fa-envelope"></i>
-                            </div>
-                            <div class="right">{{ $setting->footer_email }}</div>
-                        </div>
-                        @if ($setting->facebook != '' || $setting->twitter != '' || $setting->youtube != '' || $setting->linkedin != '' || $setting->instagram != '')
-                        <ul class="social">
-                            @if ($setting->facebook != '')
-                            <li><a href="{{ $setting->facebook }}"><i class="fab fa-facebook-f"></i></a></li>
-                            @endif
-                            @if ($setting->twitter != '')
-                            <li><a href="{{ $setting->twitter }}"><i class="fab fa-twitter"></i></a></li>
-                            @endif
-                            @if ($setting->youtube != '')
-                            <li><a href="{{ $setting->youtube }}"><i class="fab fa-youtube"></i></a></li>
-                            @endif
-                            @if ($setting->linkedin != '')
-                            <li><a href="{{ $setting->linkedin }}"><i class="fab fa-linkedin-in"></i></a></li>
-                            @endif
-                            @if ($setting->instagram != '')
-                            <li><a href="{{ $setting->instagram }}"><i class="fab fa-instagram"></i></a></li>
-                            @endif
-                        </ul>
-                        @endif
-                    </div>
-                </div>
+    {{-- Tab bar mobile --}}
+    @php $u = Auth::guard('web')->check(); @endphp
+    <nav class="mobile-tabbar" aria-label="{{ __('Navigasi cepat') }}">
+        <ul>
+            <li><a href="{{ route('home') }}" class="{{ Route::is('home') ? 'active' : '' }}"><i class="fas fa-home"></i>{{ __('Beranda') }}</a></li>
+            <li><a href="{{ route('packages') }}" class="{{ Route::is('packages', 'package') ? 'active' : '' }}"><i class="fas fa-suitcase-rolling"></i>{{ __('Paket') }}</a></li>
+            <li><a href="{{ route('search') }}" class="{{ Route::is('search') ? 'active' : '' }}"><i class="fas fa-search"></i>{{ __('Cari') }}</a></li>
+            <li><a href="{{ $u ? route('user_booking') : route('login') }}" class="{{ Route::is('user_booking', 'user_invoice') ? 'active' : '' }}"><i class="fas fa-ticket-alt"></i>{{ __('Booking') }}</a></li>
+            <li><a href="{{ $u ? route('user_dashboard') : route('login') }}" class="{{ Route::is('user_dashboard', 'user_profile', 'user_wishlist', 'user_message', 'user_review', 'login', 'registration') ? 'active' : '' }}"><i class="far fa-user-circle"></i>{{ __('Akun') }}</a></li>
+        </ul>
+    </nav>
 
-                <div class="col-lg-3 col-md-6">
-                    <div class="item pb_50">
-                        <h2 class="heading">Buletin</h2>
-                        <p>
-                            Untuk mendapatkan berita terbaru dari situs web kami, silakan berlangganan kami di sini:
-                        </p>
+    <button type="button" class="to-top" aria-label="{{ __('Kembali ke atas') }}"><i class="fas fa-arrow-up"></i></button>
 
-
-                        <form action="{{ route('subscriber_submit') }}" method="POST">
-                            @csrf
-                            <div class="form-group">
-                                <input type="text" name="email" class="form-control"
-                                    placeholder="Alamat Email Anda">
-                            </div>
-                            <div class="form-group">
-                                <input type="submit" class="btn btn-primary" value="Berlangganan Sekarang">
-                            </div>
-                        </form>
-
-
-                    </div>
-                </div>
+    {{-- Notifikasi: dirender di server (teks ter-escape), ditutup otomatis oleh app.js --}}
+    @php
+        $toasts = [];
+        foreach ($errors->all() as $e) { $toasts[] = ['error', $e]; }
+        if (session('success')) { $toasts[] = ['success', session('success')]; }
+        if (session('info')) { $toasts[] = ['info', session('info')]; }
+        if (session('error')) { $toasts[] = ['error', session('error')]; }
+    @endphp
+    <div class="toast-stack" role="status" aria-live="polite">
+        @foreach (array_slice($toasts, 0, 4) as [$type, $msg])
+            <div class="ts-toast {{ $type }}">
+                <span class="t-icon"><i class="fas {{ ['success' => 'fa-check', 'info' => 'fa-info'][$type] ?? 'fa-exclamation' }}"></i></span>
+                <div class="t-body">{{ $msg }}</div>
+                <button type="button" class="t-close" aria-label="{{ __('Tutup') }}"><i class="fas fa-times"></i></button>
             </div>
-        </div>
-    </div>
-
-    <div class="footer-bottom">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-12 col-md-12">
-                    <div class="copyright">
-                        {{ $setting->copyright }}
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="scroll-top">
-        <i class="fas fa-angle-up"></i>
-    </div>
-
-    <script>
-        document.querySelectorAll(".toggle-password").forEach(button => {
-            button.addEventListener("click", function () {
-                let passwordField = this.previousElementSibling; // Ambil input sebelum tombol
-                let icon = this.querySelector("i");
-
-                if (passwordField.type === "password") {
-                    passwordField.type = "text";
-                    icon.classList.replace("fa-eye", "fa-eye-slash");
-                } else {
-                    passwordField.type = "password";
-                    icon.classList.replace("fa-eye-slash", "fa-eye");
-                }
-            });
-        });
-    </script>
-
-    <script src="{{ asset('dist-front/js/custom.js') }}"></script>
-    @if ($errors->any())
-        @foreach ($errors->all() as $error)
-            <script>
-                iziToast.show({
-                    message: '{{ $error }}',
-                    color: 'red',
-                    position: 'topRight',
-                });
-            </script>
         @endforeach
-    @endif
+    </div>
 
-    @if (session('success'))
-        <script>
-            iziToast.show({
-                message: '{{ session("success") }}',
-                color: 'blue',
-                position: 'topRight',
-            });
-        </script>
-    @endif
-
-    @if (session('error'))
-        <script>
-            iziToast.show({
-                message: '{{ session("error") }}',
-                color: 'red',
-                position: 'topRight',
-            });
-        </script>
-    @endif
-
-        @yield('scripts')
-
+    <script src="{{ asset('dist/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ asset('dist-front/js/jquery.magnific-popup.min.js') }}"></script>
+    <script src="{{ asset('dist-front/js/app.js') }}?v={{ filemtime(public_path('dist-front/js/app.js')) }}"></script>
+    @stack('scripts')
+    @yield('scripts')
 </body>
 
 </html>

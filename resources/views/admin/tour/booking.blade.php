@@ -14,6 +14,10 @@
                 <h1>Informasi Pemesanan</h1>
                 <div class="ml-auto">
                     <a href="{{ route('admin_tour_index') }}" class="btn btn-primary"><i class="fas fa-arrow-left"></i> Kembali</a>
+                    <a href="{{ route('admin_booking_index', ['package_id' => request()->route('package_id'), 'tour_id' => request()->route('tour_id')]) }}" class="btn btn-outline-primary"><i class="fas fa-receipt"></i> Buka di Pemesanan</a>
+                    @if (auth('admin')->user()?->can('manifest.infoPemesanan'))
+                        <a href="{{ route('admin_booking_manifest', ['tour_id' => request()->route('tour_id')]) }}" class="btn btn-outline-secondary"><i class="fas fa-clipboard-list"></i> Manifest</a>
+                    @endif
                     <a href="{{ route('admin_booking_trash') }}" class="btn btn-danger"><i class="fas fa-trash"></i> Sampah (
                         {{ $trashCount }} )</a>
                 </div>
@@ -113,39 +117,45 @@
                                                     <td style="width: 1%; white-space: nowrap;"
                                                         class="pt_10 pb_10 text-center">
                                                         {{ $data->total_person }}
-                                                    </td>
-                                                    <td style="width: 1%; white-space: nowrap;"
-                                                        class="pt_10 pb_10 text-center">
-                                                        {{ $data->paid_amount }}
-                                                    </td>
-                                                    <td style="width: 1%; white-space: nowrap;"
-                                                        class="pt_10 pb_10 text-start">
-                                                        @if ($data->payment_method == 'Midtrans')
-                                                            <p class="mt-3"> Non-tunai </p>
-                                                        @elseif ($data->payment_method == 'Cash')
-                                                            <p class="mt-3"> Cash </p>
-                                                        @elseif ($data->payment_method == 'Stripe')
-                                                            <p class="mt-3"> Stripe </p>
-                                                        @elseif ($data->payment_method == 'PayPal')
-                                                            <p class="mt-3"> Paypal </p>
+                                                        <div class="small text-muted">{{ $data->adult_count }} dewasa{{ $data->child_count ? ', ' . $data->child_count . ' anak' : '' }}</div>
+                                                        @if ($data->participants->count())
+                                                            <a href="#" class="small" data-bs-toggle="modal" data-bs-target="#participants{{ $data->id }}">Lihat peserta</a>
                                                         @endif
                                                     </td>
                                                     <td style="width: 1%; white-space: nowrap;"
                                                         class="pt_10 pb_10 text-center">
-                                                        @if ($data->payment_status == 'Completed')
-                                                            <span class="badge badge-success">Tuntas</span>
-                                                        @elseif ($data->payment_status == 'Pending')
-                                                            <span class="badge badge-danger mb-3">Tertunda</span><br>
-                                                            <form id="approveForm-{{ $data->id }}" action="{{ route('admin_tour_booking_approve', $data->id) }}" method="GET" style="display: inline;">
+                                                        Rp{{ number_format((float) $data->paid_amount, 0, ',', '.') }}
+                                                        @if ($data->discount_amount > 0)
+                                                            <div class="small text-success">Voucher -Rp{{ number_format($data->discount_amount, 0, ',', '.') }}</div>
+                                                        @endif
+                                                    </td>
+                                                    <td style="width: 1%; white-space: nowrap;"
+                                                        class="pt_10 pb_10 text-start">
+                                                        <p class="mt-3">{{ $data->paymentMethodLabel() }}</p>
+                                                    </td>
+                                                    <td style="width: 1%; white-space: nowrap;"
+                                                        class="pt_10 pb_10 text-center">
+                                                        <span class="badge" style="background: {{ $data->statusColor() }}; color:#fff;">{{ $data->statusLabel() }}</span>
+                                                        @if ($data->isPending())
+                                                            <br>
+                                                            <form id="approveForm-{{ $data->id }}" action="{{ route('admin_tour_booking_approve', $data->id) }}" method="POST" class="mt-2" style="display: inline;">
                                                                 @csrf
-                                                                <button type="button" class="btn btn-warning" onclick="submitAndWa({{ $data->id }}, '{{ $waLinkPen }}')">Setujui & Kirim WA</button>
+                                                                <button type="button" class="btn btn-warning btn-sm" onclick="submitAndWa({{ $data->id }}, '{{ $waLinkPen }}')">Setujui & Kirim WA</button>
                                                             </form>
-                                                        @elseif ($data->payment_status == 'Cancel')
-                                                            <span class="badge badge-warning">Dibatalkan</span>
-                                                        @elseif ($data->payment_status == 'Expired')
-                                                            <span class="badge badge-secondary">Kadaluarsa</span>
-                                                        @elseif ($data->payment_status == 'Denied')
-                                                            <span class="badge badge-danger">Ditolak</span>
+                                                        @elseif ($data->payment_status === \App\Models\Booking::REFUND_REQUESTED)
+                                                            <div class="small text-muted mt-1" style="white-space: normal; max-width: 200px;">Alasan: {{ $data->cancel_reason ?: '-' }}</div>
+                                                            @if (auth('admin')->user()?->can('refund.infoPemesanan'))
+                                                                <form action="{{ route('admin_booking_refund_approve', $data->id) }}" method="POST" class="mt-1"
+                                                                    onsubmit="return confirm('Setujui refund {{ $data->invoice_no }}?{{ $data->payment_method === 'Stripe' && $data->stripe_payment_intent ? ' Dana akan dikembalikan otomatis lewat Stripe.' : ' Dana harus dikembalikan manual.' }}');">
+                                                                    @csrf
+                                                                    <button class="btn btn-success btn-sm">Setujui Refund</button>
+                                                                </form>
+                                                                <form action="{{ route('admin_booking_refund_reject', $data->id) }}" method="POST" class="mt-1"
+                                                                    onsubmit="return confirm('Tolak refund dan aktifkan kembali booking ini?');">
+                                                                    @csrf
+                                                                    <button class="btn btn-outline-danger btn-sm">Tolak</button>
+                                                                </form>
+                                                            @endif
                                                         @endif
                                                     </td>
                                                     <td class="pt_10 pb_10">
@@ -187,6 +197,58 @@
                                         </tbody>
                                     </table>
                                 </div>
+                            </div>
+                        </div>
+
+                        @foreach ($all_data as $data)
+                            @if ($data->participants->count())
+                                <div class="modal fade" id="participants{{ $data->id }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">Peserta {{ $data->invoice_no }}</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <table class="table table-sm table-bordered">
+                                                    <tr><th>#</th><th>Nama</th><th>NIK / Paspor</th><th>Kategori</th></tr>
+                                                    @foreach ($data->participants as $p)
+                                                        <tr>
+                                                            <td>{{ $loop->iteration }}</td>
+                                                            <td>{{ $p->name }}</td>
+                                                            <td>{{ $p->id_number ?: '-' }}</td>
+                                                            <td>{{ $p->type === 'child' ? 'Anak' : 'Dewasa' }}</td>
+                                                        </tr>
+                                                    @endforeach
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+                        @endforeach
+
+                        <div class="card">
+                            <div class="card-header"><h4>Daftar Tunggu ({{ $waitlists->count() }})</h4></div>
+                            <div class="card-body">
+                                @if ($waitlists->count())
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered">
+                                            <tr><th>#</th><th>Pengguna</th><th>Jumlah Orang</th><th>Mendaftar</th><th>Status</th></tr>
+                                            @foreach ($waitlists as $w)
+                                                <tr>
+                                                    <td>{{ $loop->iteration }}</td>
+                                                    <td>{{ $w->user->name ?? '-' }}<div class="small text-muted">{{ $w->user->email ?? '' }}</div></td>
+                                                    <td>{{ $w->total_person }}</td>
+                                                    <td>{{ $w->created_at->translatedFormat('d M Y H:i') }}</td>
+                                                    <td>{{ $w->notified_at ? 'Sudah diberi tahu ' . $w->notified_at->translatedFormat('d M Y H:i') : 'Menunggu' }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </table>
+                                    </div>
+                                @else
+                                    <p class="text-muted mb-0">Belum ada pengguna di daftar tunggu tur ini.</p>
+                                @endif
                             </div>
                         </div>
                     </div>

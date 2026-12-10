@@ -1,45 +1,31 @@
-@extends('admin.layout.master')
+@extends('front.layout.auth')
 
-@section('main_content')
-<section class="section">
-    <div class="container container-login">
-        <div class="row">
-            <div class="col-12 col-sm-8 offset-sm-2 col-md-6 offset-md-3 col-lg-6 offset-lg-3 col-xl-4 offset-xl-4">
-                <div class="card card-primary border-box">
-                    <div class="card-header card-header-auth">
-                        <h4 class="text-center">Atur Ulang kata Sandi</h4>
-                    </div>
-                    <div class="card-body card-body-auth">
-                        <form method="POST" action="{{ route('reset_password_submit',[$token,$email]) }}">
-                            @csrf
-                            <div class="form-group">
-                                <div class="input-group">
-                                    <input type="password" class="form-control password-field" name="password" placeholder="Kata Sandi" autofocus>
-                                    <button type="button" class="btn btn-outline-secondary toggle-password">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </div>
-                            </div>
+@section('title', __('Reset Password'))
+@section('robots', 'noindex, nofollow')
+@section('auth_visual_title', __('Satu langkah lagi.'))
+@section('auth_visual_text', __('Buat kata sandi baru yang kuat, minimal 8 karakter.'))
 
-                            <div class="form-group">
-                                <div class="input-group">
-                                    <input type="password" class="form-control password-field" name="confirm_password" placeholder="Ulangi Kata Sandi">
-                                    <button type="button" class="btn btn-outline-secondary toggle-password">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </div>
-                            </div>
+@section('auth_form')
+    <div class="feature-icon"><i class="fas fa-lock"></i></div>
+    <h1>{{ __('Atur ulang kata sandi') }}</h1>
+    <p class="text-muted mb-4">{{ __('Untuk akun') }} <b class="text-ink">{{ $email }}</b></p>
 
-                            <div class="form-group">
-                                <button type="submit" class="btn btn-primary btn-lg w_100_p">
-                                    Submit
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+    <form method="POST" action="{{ route('reset_password_submit', [$token, $email]) }}" class="d-grid gap-3">
+        @csrf
+        <div>
+            <label for="password" class="form-label">{{ __('Kata sandi baru') }}</label>
+            <div class="password-wrap">
+                <input type="password" class="form-control" id="password" name="password" required autofocus autocomplete="new-password" minlength="8">
+                <button type="button" class="toggle-password" aria-label="{{ __('Tampilkan kata sandi') }}" aria-pressed="false"><i class="far fa-eye"></i></button>
             </div>
         </div>
-    </div>
-</section>
+        <div>
+            <label for="confirm_password" class="form-label">{{ __('Ulangi kata sandi baru') }}</label>
+            <div class="password-wrap">
+                <input type="password" class="form-control" id="confirm_password" name="confirm_password" required autocomplete="new-password">
+                <button type="button" class="toggle-password" aria-label="{{ __('Tampilkan kata sandi') }}" aria-pressed="false"><i class="far fa-eye"></i></button>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100">{{ __('Simpan Kata Sandi') }}</button>
+    </form>
 @endsection

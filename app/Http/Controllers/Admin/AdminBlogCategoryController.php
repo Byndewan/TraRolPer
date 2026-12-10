@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use App\Models\Post;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\BlogCategory;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminBlogCategoryController extends Controller
 {
@@ -46,32 +46,21 @@ class AdminBlogCategoryController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\BlogCategory',
-            'subject_id' => $blog_category->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Blog Category '  .$blog_category->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\BlogCategory', $blog_category->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Blog Category '  .$blog_category->name, $logData);
 
         return redirect()->route('admin_blog_category_index')->with('success', 'Blog Category berhasil ditambahkan');
     }
 
     public function edit($id)
     {
-        $blog_category = BlogCategory::where('id', $id)->first();
+        $blog_category = BlogCategory::where('id', $id)->firstOrFail();
         return view('admin.blog_category.edit', compact('blog_category'));
     }
 
     public function edit_submit(Request $request, $id)
     {
 
-        $blog_category = BlogCategory::where('id', $id)->first();
+        $blog_category = BlogCategory::where('id', $id)->firstOrFail();
 
         $request->validate([
             'name' => 'required',
@@ -97,18 +86,7 @@ class AdminBlogCategoryController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\BlogCategory',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Blog Category '  .$blog_category->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\BlogCategory', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Blog Category '  .$blog_category->name, $logData);
 
         return redirect()->route('admin_blog_category_index')->with('success', 'Blog Category berhasil di perbarui');
     }
@@ -126,7 +104,7 @@ class AdminBlogCategoryController extends Controller
             return redirect()->back()->with('error', 'Blog Caategory is already used in post, so it can not be deleted');
         }
 
-        $blog_category = BlogCategory::where('id', $id)->first();
+        $blog_category = BlogCategory::where('id', $id)->firstOrFail();
         $blog_category->delete();
 
         // Format log
@@ -136,18 +114,7 @@ class AdminBlogCategoryController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\BlogCategory',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Blog Category '  .$blog_category->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\BlogCategory', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Blog Category '  .$blog_category->name, $logData);
 
         return redirect()->route('admin_blog_category_index')->with('success', 'Blog Category berhasil di hapus');
     }

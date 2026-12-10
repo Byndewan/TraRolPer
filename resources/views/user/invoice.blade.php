@@ -1,146 +1,154 @@
-@extends('front.layout.master')
+@extends('user.layout.panel')
 
-@section('main_content')
-@php
-   $setting = App\Models\Setting::where('id', 1)->first();
-@endphp
+@section('title', __('Invoice') . ' ' . $invoice_no)
 
-<div class="page-top" style="background-image: url({{ asset('uploads/'.$setting->banner) }})">
-    <div class="container">
-        <div class="row">
-            <div class="col-md-12">
-                <h2>Invoice: {{ $invoice_no }}</h2>
-                <div class="breadcrumb-container">
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="{{ route('home') }}">Beranda</a></li>
-                        <li class="breadcrumb-item"><a href="{{ route('user_booking') }}">Pemesanan</a></li>
-                        <li class="breadcrumb-item active">Faktur: {{ $invoice_no }}</li>
-                    </ol>
+@section('panel_content')
+    @php
+        $u = Auth::guard('web')->user();
+        $rp = fn ($v) => 'Rp' . number_format((float) $v, 0, ',', '.');
+        $fmt = fn ($d) => $d ? \Carbon\Carbon::parse($d)->translatedFormat('d M Y') : '-';
+        $pkg = $booking->package;
+        $adults = $booking->adult_count ?: $booking->total_person;
+        $children = (int) $booking->child_count;
+        $adultPrice = (float) ($pkg->price ?? 0);
+        $childPrice = $pkg ? (float) $pkg->childPrice() : 0;
+        $subtotal = $booking->subtotal ?? $booking->paid_amount;
+        $addr = collect([$u->city, $u->state, $u->country, $u->zip])->filter()->implode(', ');
+    @endphp
+
+    <div class="panel-title d-print-none">
+        <div>
+            <a href="{{ route('user_booking') }}" class="link-arrow small mb-2"><i class="fas fa-arrow-left"></i> {{ __('Kembali ke Pemesanan') }}</a>
+            <h1>{{ __('Invoice') }}</h1>
+        </div>
+        <div class="d-flex gap-2">
+            @if ($booking->isPaid())
+                <a href="{{ route('user_booking_eticket', $booking->id) }}" class="btn btn-soft"><i class="fas fa-ticket-alt me-1"></i>{{ __('E-Ticket') }}</a>
+            @endif
+            <button type="button" class="btn btn-primary" onclick="window.print()"><i class="fas fa-print me-1"></i>{{ __('Cetak Faktur') }}</button>
+        </div>
+    </div>
+
+    <div class="invoice-sheet">
+        <div class="inv-head">
+            <div>
+                @include('front.partials.brand')
+                <div class="small text-muted mt-2">
+                    {{ $setting->footer_address ?? '' }}
+                </div>
+            </div>
+            <div class="text-sm-end">
+                <div class="inv-label">{{ __('Faktur') }}</div>
+                <div class="h4 fw-bold mb-1">{{ $invoice_no }}</div>
+                <div class="small text-muted">{{ __('Tanggal Pemesanan') }}: {{ $booking->created_at->translatedFormat('d M Y') }}</div>
+                <span class="status-pill status-{{ $booking->statusTone() }} mt-2">{{ __($booking->statusLabel()) }}</span>
+            </div>
+        </div>
+
+        <div class="row g-4 py-4">
+            <div class="col-sm-6">
+                <div class="inv-label">{{ __('Faktur Untuk') }}</div>
+                <div class="fw-bold text-ink">{{ $u->name }}</div>
+                <div class="small text-muted">{{ $u->email }}</div>
+                @if ($u->phone)<div class="small text-muted">{{ $u->phone }}</div>@endif
+                @if ($u->address)<div class="small text-muted">{{ $u->address }}</div>@endif
+                @if ($addr)<div class="small text-muted">{{ $addr }}</div>@endif
+            </div>
+            <div class="col-sm-6 text-sm-end">
+                <div class="inv-label">{{ __('Faktur Dari') }}</div>
+                <div class="fw-bold text-ink">{{ config('app.name') }}</div>
+                @if ($admin_data)
+                    <div class="small text-muted">{{ $admin_data->email }}</div>
+                @endif
+                <div class="small text-muted">{{ __('Metode Pembayaran') }}: {{ $booking->paymentMethodLabel() ?: '-' }}</div>
+                @if ($booking->paid_at)
+                    <div class="small text-muted">{{ __('Dibayar') }}: {{ $booking->paid_at->translatedFormat('d M Y H:i') }}</div>
+                @endif
+            </div>
+        </div>
+
+        <div class="p-3 rounded-3 mb-4" style="background:var(--ts-primary-50)">
+            <div class="d-flex flex-wrap gap-3 justify-content-between align-items-center">
+                <div>
+                    <div class="inv-label">{{ __('Paket') }}</div>
+                    <div class="fw-bold text-ink">{{ $pkg->name ?? __('Paket tidak ditemukan') }}</div>
+                </div>
+                <div>
+                    <div class="inv-label">{{ __('Tanggal Tur') }}</div>
+                    <div class="fw-semibold text-ink">{{ $fmt($booking->tour->tour_start_date ?? null) }} &ndash; {{ $fmt($booking->tour->tour_end_date ?? null) }}</div>
                 </div>
             </div>
         </div>
-    </div>
-</div>
 
-<div class="page-content user-panel pt_70 pb_70">
-    <div class="container-fluid">
-        <div class="row">
-            <div class="col-lg-3 col-md-12 mb-4">
-                <div class="card">
-                    @include('user.sidebar')
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>{{ __('Deskripsi') }}</th>
+                        <th class="text-end">{{ __('Harga') }}</th>
+                        <th class="text-center">{{ __('Jumlah') }}</th>
+                        <th class="text-end">{{ __('Total') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>{{ __('Dewasa') }}</td>
+                        <td class="text-end">{{ $rp($adultPrice) }}</td>
+                        <td class="text-center">{{ $adults }}</td>
+                        <td class="text-end">{{ $rp($adultPrice * $adults) }}</td>
+                    </tr>
+                    @if ($children > 0)
+                        <tr>
+                            <td>{{ __('Anak') }}</td>
+                            <td class="text-end">{{ $rp($childPrice) }}</td>
+                            <td class="text-center">{{ $children }}</td>
+                            <td class="text-end">{{ $rp($childPrice * $children) }}</td>
+                        </tr>
+                    @endif
+                </tbody>
+            </table>
+        </div>
+
+        <div class="row justify-content-end mt-3">
+            <div class="col-sm-7 col-md-5">
+                <div class="inv-total">
+                    <div class="d-flex justify-content-between small mb-1"><span class="text-muted">{{ __('Subtotal') }}</span><span>{{ $rp($subtotal) }}</span></div>
+                    @if ($booking->discount_amount > 0)
+                        <div class="d-flex justify-content-between small mb-1 text-success">
+                            <span>{{ __('Diskon') }}@if ($booking->voucher) ({{ $booking->voucher->code }})@endif</span>
+                            <span>&minus;{{ $rp($booking->discount_amount) }}</span>
+                        </div>
+                    @endif
+                    <div class="d-flex justify-content-between fw-bold text-ink fs-5 pt-2 mt-2 border-top"><span>{{ __('Total') }}</span><span>{{ $rp($booking->paid_amount) }}</span></div>
+                    @if ($booking->amountPaid() > 0 && $booking->balance() > 0)
+                        <div class="d-flex justify-content-between small mt-2"><span class="text-muted">{{ __('Sudah dibayar') }}</span><span>{{ $rp($booking->amountPaid()) }}</span></div>
+                        <div class="d-flex justify-content-between small fw-semibold text-danger"><span>{{ __('Sisa tagihan') }}</span><span>{{ $rp($booking->balance()) }}</span></div>
+                    @endif
                 </div>
             </div>
+        </div>
 
-            <div class="col-lg-9 col-md-12">
-                <div class="invoice-container" id="print_invoice">
-                    {{-- Header --}}
-                    <div class="invoice-top mb-4">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <img src="{{ asset('uploads/' . $setting->logo) }}" alt="{{ env('APP_NAME') }}" class="h-60">
-                            </div>
-                            <div class="col-md-6 text-end invoice-top-right">
-                                <h4 class="text-uppercase mb-1">Faktur</h4>
-                                <h5 class="text-muted mb-0">Nomor Pesanan: {{ $invoice_no }}</h5>
-                                <h5 class="text-muted">Tanggal Pemesanan: {{ $booking->created_at->format('Y-m-d') }}</h5>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="invoice-middle mb-4">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <h4 class="mb-2">Faktur Untuk:</h4>
-                                <p class="mb_0"><strong>{{ Auth::user()->name }}</strong></p>
-                                <p class="mb_0">{{ Auth::user()->email }}</p>
-                                <p class="mb_0">{{ Auth::user()->phone }}</p>
-                                <p class="mb_0">{{ Auth::user()->address }}</p>
-                                <p class="mb_0">{{ Auth::user()->city }}, {{ Auth::user()->state }}, {{ Auth::user()->country }}, {{ Auth::user()->zip }}</p>
-                            </div>
-                            <div class="col-md-6 text-end">
-                                <h4 class="mb-2">Faktur Dari:</h4>
-                                <p class="mb_0"><strong>{{ env('APP_NAME') }}</strong></p>
-                                <p class="mb_0">{{ $admin_data->name }}</p>
-                                <p class="mb_0">{{ $admin_data->email }}</p>
-                                <p class="mb_0">Status Pembayaran: <strong>{{ $booking->payment_status }}</strong></p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="invoice-item mb-4">
-                        <div class="table-responsive">
-                            <table class="table table-bordered invoice-item-table">
-                                <thead>
-                                    <tr>
-                                        <th>SL</th>
-                                        <th>Paket</th>
-                                        <th>Tanggal Mulai</th>
-                                        <th>Tanggal Berakhir</th>
-                                        <th>Harga</th>
-                                        <th>Jumlah Orang</th>
-                                        <th>Total</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td>1</td>
-                                        <td>{{ $booking->package->name }}</td>
-                                        <td>{{ $booking->tour->tour_start_date }}</td>
-                                        <td>{{ $booking->tour->tour_end_date }}</td>
-                                        <td>Rp. {{ number_format($booking->package->price, 0, ',', '.') }}</td>
-                                        <td>{{ $booking->total_person }}</td>
-                                        <td>Rp. {{ number_format($booking->paid_amount, 0, ',', '.') }}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <div class="invoice-bottom">
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-border-0">
+        @if ($booking->participants->count())
+            <div class="mt-4">
+                <div class="inv-label mb-2">{{ __('Peserta') }}</div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>#</th><th>{{ __('Nama') }}</th><th>{{ __('NIK / Paspor') }}</th><th>{{ __('Kategori') }}</th></tr></thead>
+                        <tbody>
+                            @foreach ($booking->participants as $p)
                                 <tr>
-                                    <td class="w-70 invoice-bottom-payment">
-                                        <h4>Metode Pembayaran :</h4>
-                                        <p>
-                                            @switch($booking->payment_method)
-                                                @case('Midtrans') Non-tunai @break
-                                                @case('Cash') Cash @break
-                                                @case('Stripe') Stripe @break
-                                                @case('PayPal') Paypal @break
-                                                @default -
-                                            @endswitch
-                                        </p>
-                                    </td>
-                                    <td class="w-30 text-end invoice-bottom-total-box">
-                                        <p class="mb_0"><b>Total: Rp. {{ number_format($booking->paid_amount, 0, ',', '.') }}</b></p>
-                                    </td>
+                                    <td>{{ $loop->iteration }}</td>
+                                    <td>{{ $p->name }}</td>
+                                    <td>{{ $p->id_number ?: '-' }}</td>
+                                    <td>{{ $p->type === 'child' ? __('Anak') : __('Dewasa') }}</td>
                                 </tr>
-                            </table>
-                        </div>
-                    </div>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
-
-                <div class="print-button mt_25">
-                    <a onclick="printInvoice()" href="javascript:;" class="btn btn-primary">
-                        <i class="fas fa-print me-1"></i> Cetak Faktur
-                    </a>
-                </div>
-
-                <script>
-                    function printInvoice() {
-                        let originalContent = document.body.innerHTML;
-                        let printContent = document.getElementById('print_invoice').innerHTML;
-                        document.body.innerHTML = printContent;
-                        window.print();
-                        setTimeout(() => {
-                            document.body.innerHTML = originalContent;
-                            location.reload();
-                        }, 500);
-                    }
-                </script>
             </div>
-        </div>
+        @endif
+
+        <p class="xsmall text-muted text-center mt-4 mb-0">{{ __('Terima kasih telah memesan bersama :app.', ['app' => config('app.name')]) }}</p>
     </div>
-</div>
 @endsection

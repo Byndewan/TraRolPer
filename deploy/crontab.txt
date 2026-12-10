@@ -1,0 +1,7 @@
+# 1) crontab user www-data:  sudo crontab -u www-data -e
+#    Scheduler Laravel: kedaluwarsa booking (tiap 5 menit), pengingat tur & pelunasan DP (08:00)
+* * * * * cd /var/www/tripsummit && php artisan schedule:run >> /dev/null 2>&1
+
+# 2) crontab root:  sudo crontab -e
+#    Backup harian 02:30 (database + folder unggahan), disimpan 14 hari di /var/backups/tripsummit
+30 2 * * * /var/www/tripsummit/deploy/backup.sh >> /var/log/tripsummit-backup.log 2>&1

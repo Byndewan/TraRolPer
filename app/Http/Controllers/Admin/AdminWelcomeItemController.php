@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\WelcomeItem;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminWelcomeItemController extends Controller
 {
@@ -38,7 +38,7 @@ class AdminWelcomeItemController extends Controller
             unlink(public_path('uploads/').$obj->photo);
 
             $final_name = 'welcome_item_'.time().'.'.$request->photo->extension();
-            $request->photo->move(public_path('uploads/'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
             $obj->photo = $final_name;
         }
 
@@ -60,18 +60,7 @@ class AdminWelcomeItemController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\WelcomeItem',
-            'subject_id' => 1,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Welcome Item.',
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\WelcomeItem', 1, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Welcome Item.', $logData);
 
         return redirect()->back()->with('success', 'Welcome Item berhasil di perbarui');
     }

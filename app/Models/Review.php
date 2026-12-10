@@ -20,4 +20,33 @@ class Review extends Model
     {
         return $this->belongsTo(Package::class);
     }
+
+    protected $casts = ['replied_at' => 'datetime'];
+
+    public const PENDING = 'pending';
+    public const APPROVED = 'approved';
+
+    public function scopeApproved($query)
+    {
+        return $query->where('status', self::APPROVED);
+    }
+
+    /**
+     * Tambah (+1) atau kurangi (-1) rating paket. Hanya ulasan yang disetujui yang dihitung.
+     */
+    public function applyToPackage(int $direction): void
+    {
+        if ($this->status !== self::APPROVED) {
+            return;
+        }
+
+        $package = Package::withTrashed()->find($this->package_id);
+        if (!$package) {
+            return;
+        }
+
+        $package->total_rating = max(0, (int) $package->total_rating + $direction);
+        $package->total_score = max(0, (int) $package->total_score + $direction * (int) $this->rating);
+        $package->save();
+    }
 }

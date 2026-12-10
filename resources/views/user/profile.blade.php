@@ -1,145 +1,125 @@
-@extends('front.layout.master')
+@extends('user.layout.panel')
 
-@section('main_content')
-    @php
-   $setting = App\Models\Setting::where('id', 1)->first();
-@endphp
-    <div class="page-top" style="background-image: url({{ asset('uploads/'.$setting->banner) }})">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-12">
-                    <h2>Profil</h2>
-                    <div class="breadcrumb-container">
-                        <ol class="breadcrumb">
-                            <li class="breadcrumb-item"><a href="{{ route('home') }}">Beranda</a></li>
-                            <li class="breadcrumb-item active">Profil</li>
-                        </ol>
+@section('title', __('Ubah Profil'))
+
+@section('panel_content')
+    @php $u = Auth::guard('web')->user(); @endphp
+
+    <div class="panel-title">
+        <div>
+            <h1>{{ __('Ubah Profil') }}</h1>
+            <p>{{ __('Data ini dipakai untuk invoice dan e-ticket Anda.') }}</p>
+        </div>
+    </div>
+
+    <form action="{{ route('user_profile_submit') }}" method="post" enctype="multipart/form-data" class="d-grid gap-4">
+        @csrf
+
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h6 text-uppercase text-muted fw-bold mb-3" style="letter-spacing:.08em">{{ __('Foto Profil') }}</h2>
+                <div class="d-flex flex-wrap align-items-center gap-4">
+                    @if ($u->photo)
+                        <img src="{{ asset('uploads/' . $u->photo) }}" alt="" class="avatar avatar-xl" id="avatarPreview">
+                    @else
+                        <span class="avatar avatar-xl" id="avatarInitial">{{ mb_strtoupper(mb_substr($u->name, 0, 1)) }}</span>
+                        <img src="" alt="" class="avatar avatar-xl d-none" id="avatarPreview">
+                    @endif
+                    <label class="upload-tile flex-grow-1" style="max-width:420px">
+                        <input type="file" name="photo" accept="image/*" id="photoInput">
+                        <span class="upload-icon"><i class="fas fa-camera"></i></span>
+                        <span>
+                            <b class="d-block text-ink">{{ __('Ganti Foto') }}</b>
+                            <span class="xsmall text-muted" data-file-label>{{ __('JPG, PNG atau GIF, maks. 2 MB') }}</span>
+                        </span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h6 text-uppercase text-muted fw-bold mb-3" style="letter-spacing:.08em">{{ __('Data Diri') }}</h2>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="name" class="form-label">{{ __('Nama Lengkap') }} <span class="text-danger">*</span></label>
+                        <input type="text" id="name" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $u->name) }}" required autocomplete="name">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="form-label">{{ __('Alamat Email') }} <span class="text-danger">*</span></label>
+                        <input type="email" id="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $u->email) }}" required autocomplete="email">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="phone" class="form-label">{{ __('No Telpon') }} <span class="text-danger">*</span></label>
+                        <input type="tel" id="phone" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone', $u->phone) }}" autocomplete="tel">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="country" class="form-label">{{ __('Negara') }} <span class="text-danger">*</span></label>
+                        <input type="text" id="country" name="country" class="form-control @error('country') is-invalid @enderror" value="{{ old('country', $u->country) }}" autocomplete="country-name">
+                    </div>
+                    <div class="col-12">
+                        <label for="address" class="form-label">{{ __('Alamat') }} <span class="text-danger">*</span></label>
+                        <input type="text" id="address" name="address" class="form-control @error('address') is-invalid @enderror" value="{{ old('address', $u->address) }}" autocomplete="street-address">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="state" class="form-label">{{ __('Wilayah') }} <span class="text-danger">*</span></label>
+                        <input type="text" id="state" name="state" class="form-control @error('state') is-invalid @enderror" value="{{ old('state', $u->state) }}" autocomplete="address-level1">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="city" class="form-label">{{ __('Kota') }} <span class="text-danger">*</span></label>
+                        <input type="text" id="city" name="city" class="form-control @error('city') is-invalid @enderror" value="{{ old('city', $u->city) }}" autocomplete="address-level2">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="zip" class="form-label">{{ __('Kode Pos') }} <span class="text-danger">*</span></label>
+                        <input type="text" id="zip" name="zip" class="form-control @error('zip') is-invalid @enderror" value="{{ old('zip', $u->zip) }}" autocomplete="postal-code">
                     </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="page-content user-panel pt_70 pb_70">
-        <div class="container-fluid">
-            <div class="row">
-                <div class="col-lg-3 col-md-12">
-                    <div class="card">
-                        @include('user.sidebar')
+        <div class="card">
+            <div class="card-body p-4">
+                <h2 class="h6 text-uppercase text-muted fw-bold mb-1" style="letter-spacing:.08em">{{ __('Keamanan') }}</h2>
+                <p class="small text-muted mb-3">{{ __('Kosongkan jika tidak ingin mengganti kata sandi.') }}</p>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="password" class="form-label">{{ __('Kata Sandi') }}</label>
+                        <div class="password-wrap">
+                            <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" autocomplete="new-password">
+                            <button type="button" class="toggle-password" aria-label="{{ __('Tampilkan kata sandi') }}" aria-pressed="false"><i class="far fa-eye"></i></button>
+                        </div>
                     </div>
-                </div>
-                <div class="col-lg-9 col-md-12">
-                    <form action="{{ route('user_profile_submit') }}" method="post" enctype="multipart/form-data">
-                        @csrf
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <div class="col-md-4">
-                                <label for="">Foto</label>
-                                <div class="form-group">
-                                    @if (Auth::guard('web')->user()->photo != '')
-                                    <img src="{{ asset('uploads/'.Auth::guard('web')->user()->photo) }}" alt="" class="user-photo">
-                                    @else
-                                    <img src="{{ asset('uploads/default.png') }}" alt="" class="user-photo">
-                                    @endif
-                                </div>
-                            </div>
+                    <div class="col-md-6">
+                        <label for="retype_password" class="form-label">{{ __('Konfirmasi Kata Sandi') }}</label>
+                        <div class="password-wrap">
+                            <input type="password" class="form-control @error('retype_password') is-invalid @enderror" id="retype_password" name="retype_password" autocomplete="new-password">
+                            <button type="button" class="toggle-password" aria-label="{{ __('Tampilkan kata sandi') }}" aria-pressed="false"><i class="far fa-eye"></i></button>
                         </div>
-                            <div class="col-md-6 mb-3">
-                                <div class="col-md-4">
-                                    <label for="">Ganti Foto</label>
-                                        <div class="form-group">
-                                            <div class="upload-wrapper">
-                                            <div class="mini-drop-zone">
-                                            <input type="file" name="photo" class="file-input" accept="image/*">
-                                            <div class="drop-content">
-                                                <span class="drop-title"> <i class="upload-icon">📷</i> Pilih Foto</span>
-                                            </div>
-                                            </div>
-                                            <div class="preview-container" id="previewContainer"></div>
-                                            </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="">Nama Lengkap *</label>
-                                <div class="form-group">
-                                    <input type="text" name="name" class="form-control" value="{{ Auth::guard('web')->user()->name }}">
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="">Alamat Email *</label>
-                                <div class="form-group">
-                                    <input type="text" name="email" class="form-control" value="{{ Auth::guard('web')->user()->email }}">
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="">No Telpon *</label>
-                                <div class="form-group">
-                                    <input type="text" name="phone" class="form-control" value="{{ Auth::guard('web')->user()->phone }}">
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="">Negara *</label>
-                                <div class="form-group">
-                                    <input type="text" name="country" class="form-control" value="{{ Auth::guard('web')->user()->country }}">
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="">Alamat *</label>
-                                <div class="form-group">
-                                    <input type="text" name="address" class="form-control" value="{{ Auth::guard('web')->user()->address }}">
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="">Wilayah *</label>
-                                <div class="form-group">
-                                    <input type="text" name="state" class="form-control" value="{{ Auth::guard('web')->user()->state }}">
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="">Kota *</label>
-                                <div class="form-group">
-                                    <input type="text" name="city" class="form-control" value="{{ Auth::guard('web')->user()->city }}">
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="">Kode Pos *</label>
-                                <div class="form-group">
-                                    <input type="text" name="zip" class="form-control" value="{{ Auth::guard('web')->user()->zip }}">
-                                </div>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <div class="form-group position-relative">
-                                    <label for="password" class="form-label">Kata Sandi</label>
-                                    <div class="input-group">
-                                        <input type="password" class="form-control password-field" id="password" name="password">
-                                        <button type="button" class="btn btn-outline-secondary toggle-password">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6 mb-3">
-                                <div class="form-group position-relative">
-                                    <label for="retype_password" class="form-label">Konfirmasi Kata Sandi</label>
-                                    <div class="input-group">
-                                        <input type="password" class="form-control password-field" id="retype_password" name="retype_password">
-                                        <button type="button" class="btn btn-outline-secondary toggle-password">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <input name="form_update" type="submit" class="btn btn-primary" value="Perbarui">
-                                </div>
-                            </div>
-                        </div>
-                    </form>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+
+        <div class="d-flex justify-content-end">
+            <button name="form_update" value="1" type="submit" class="btn btn-primary btn-lg px-5">{{ __('Simpan Perubahan') }}</button>
+        </div>
+    </form>
 @endsection
+
+@push('scripts')
+    <script>
+        (function () {
+            var input = document.getElementById('photoInput');
+            var img = document.getElementById('avatarPreview');
+            var initial = document.getElementById('avatarInitial');
+            if (!input || !img) return;
+            input.addEventListener('change', function () {
+                var f = input.files && input.files[0];
+                if (!f || !f.type.startsWith('image/')) return;
+                img.src = URL.createObjectURL(f);
+                img.classList.remove('d-none');
+                if (initial) initial.classList.add('d-none');
+            });
+        })();
+    </script>
+@endpush

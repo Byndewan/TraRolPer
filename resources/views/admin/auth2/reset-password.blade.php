@@ -1,45 +1,27 @@
-@extends('admin.layout.master')
+@extends('admin.auth2.layout')
 
-@section('main_content')
-<section class="section">
-    <div class="container container-login">
-        <div class="row">
-            <div class="col-12 col-sm-8 offset-sm-2 col-md-6 offset-md-3 col-lg-6 offset-lg-3 col-xl-4 offset-xl-4">
-                <div class="card card-primary border-box">
-                    <div class="card-header card-header-auth">
-                        <h4 class="text-center">Atur Ulang Kata Sandi</h4>
-                    </div>
-                    <div class="card-body card-body-auth">
-                        <form method="POST" action="{{ route('admin_reset_password_submit',[$token,$email]) }}">
-                            @csrf
-                            <div class="form-group">
-                                <div class="input-group">
-                                    <input type="password" class="form-control password-field" name="password" placeholder="Kata Sandi" autofocus>
-                                    <button type="button" class="btn btn-outline-secondary toggle-password">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </div>
-                            </div>
+@section('title', 'Atur Ulang Kata Sandi')
 
-                            <div class="form-group">
-                                <div class="input-group">
-                                    <input type="password" class="form-control password-field" name="confirm_password" placeholder="Ulangi Kata Sandi">
-                                    <button type="button" class="btn btn-outline-secondary toggle-password">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </div>
-                            </div>
+@section('auth_content')
+    <h1>Atur ulang kata sandi</h1>
+    <p class="text-muted">Buat kata sandi baru yang kuat, minimal 8 karakter.</p>
 
-                            <div class="form-group">
-                                <button type="submit" class="btn btn-primary btn-lg w_100_p">
-                                    Submit
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+    <form method="POST" action="{{ route('admin_reset_password_submit', [$token, $email]) }}" class="d-grid gap-3">
+        @csrf
+        <div>
+            <label for="password" class="form-label">Kata sandi baru</label>
+            <div class="adm-pass">
+                <input type="password" class="form-control" id="password" name="password" autocomplete="new-password" required autofocus>
+                <button type="button" class="toggle" aria-label="Tampilkan kata sandi" aria-pressed="false"><i class="far fa-eye"></i></button>
             </div>
         </div>
-    </div>
-</section>
-            @endsection
+        <div>
+            <label for="confirm_password" class="form-label">Ulangi kata sandi</label>
+            <div class="adm-pass">
+                <input type="password" class="form-control" id="confirm_password" name="confirm_password" autocomplete="new-password" required>
+                <button type="button" class="toggle" aria-label="Tampilkan kata sandi" aria-pressed="false"><i class="far fa-eye"></i></button>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100">Simpan Kata Sandi</button>
+    </form>
+@endsection

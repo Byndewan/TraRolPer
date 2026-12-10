@@ -82,15 +82,7 @@
                                                 <td>{{ $data->total_person }}</td>
                                                 <td>{{ $data->paid_amount }}</td>
                                                 <td>
-                                                    @if ($data->payment_method == 'Midtrans')
-                                                    <p> Non-tunai </p>
-                                                    @elseif ($data->payment_method == 'Cash')
-                                                    <p> Cash </p>
-                                                    @elseif ($data->payment_method == 'Stripe')
-                                                    <p> Stripe </p>
-                                                    @elseif ($data->payment_method == 'PayPal')
-                                                    <p> Paypal </p>
-                                                    @endif
+                                                    <p>{{ $data->paymentMethodLabel() ?: '-' }}</p>
                                                 </td>
                                                 <td>
                                                     @if ($data->payment_status == 'Completed')

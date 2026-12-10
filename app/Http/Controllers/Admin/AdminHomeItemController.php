@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\HomeItem;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminHomeItemController extends Controller
 {
@@ -44,7 +44,7 @@ class AdminHomeItemController extends Controller
             // unlink(public_path('uploads/').$obj->testimonial_background);
 
             $final_name = 'testimonial_'.time().'.'.$request->testimonial_background->extension();
-            $request->testimonial_background->move(public_path('uploads/'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->testimonial_background->move(public_path('uploads/'), $final_name));
             $obj->testimonial_background = $final_name;
         }
 
@@ -79,18 +79,7 @@ class AdminHomeItemController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\HomeItem',
-            'subject_id' => 1,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Home Item.',
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\HomeItem', 1, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Home Item.', $logData);
 
         return redirect()->back()->with('success', 'Home Item berhasil di perbarui');
     }
