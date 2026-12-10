@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\Setting;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminSettingController extends Controller
 {
@@ -36,7 +36,7 @@ class AdminSettingController extends Controller
             }
 
             $final_name = 'logo_'.time().'.'.$request->logo->extension();
-            $request->logo->move(public_path('uploads'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->logo->move(public_path('uploads'), $final_name));
             $obj->logo = $final_name;
         }
 
@@ -52,7 +52,7 @@ class AdminSettingController extends Controller
             }
 
             $final_name1 = 'favicon_'.time().'.'.$request->favicon->extension();
-            $request->favicon->move(public_path('uploads'), $final_name1);
+            \App\Support\ImageOptimizer::optimize($request->favicon->move(public_path('uploads'), $final_name1));
             $obj->favicon = $final_name1;
         }
 
@@ -68,9 +68,20 @@ class AdminSettingController extends Controller
             }
 
             $final_name2 = 'banner_'.time().'.'.$request->banner->extension();
-            $request->banner->move(public_path('uploads'), $final_name2);
+            \App\Support\ImageOptimizer::optimize($request->banner->move(public_path('uploads'), $final_name2));
             $obj->banner = $final_name2;
         }
+
+        $request->validate([
+            'cancellation_days' => ['required', 'integer', 'min:0', 'max:365'],
+            'payment_expiry_hours' => ['required', 'integer', 'min:1', 'max:720'],
+            'dp_percent' => ['required', 'integer', 'min:0', 'max:90'],
+            'balance_due_days' => ['required', 'integer', 'min:0', 'max:365'],
+        ]);
+        $obj->cancellation_days = (int) $request->cancellation_days;
+        $obj->payment_expiry_hours = (int) $request->payment_expiry_hours;
+        $obj->dp_percent = (int) $request->dp_percent;
+        $obj->balance_due_days = (int) $request->balance_due_days;
 
         $obj->top_bar_phone = $request->top_bar_phone;
         $obj->top_bar_email = $request->top_bar_email;
@@ -95,18 +106,7 @@ class AdminSettingController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\Setting',
-            'subject_id' => 1,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Setting.',
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\Setting', 1, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Setting.', $logData);
 
         return redirect()->back()->with('success', 'Setting berhasil di perbarui');
     }

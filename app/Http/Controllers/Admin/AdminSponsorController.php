@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use App\Models\Sponsor;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Http\Request;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminSponsorController extends Controller
 {
@@ -26,7 +26,7 @@ class AdminSponsorController extends Controller
         ]);
 
         $final_name = 'sponsor_'.time().'.'.$request->photo->extension();
-        $request->photo->move(public_path('uploads/'), $final_name);
+        \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
 
         $obj = new Sponsor();
         $obj->photo = $final_name;
@@ -42,25 +42,14 @@ class AdminSponsorController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\Sponsor',
-            'subject_id' => $obj->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Sponsor ' .$obj->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\Sponsor', $obj->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Sponsor ' .$obj->name, $logData);
 
         return redirect()->back()->with('success', 'Photo is Inserted successfully');
     }
 
     public function sponsor_delete($id)
     {
-        $sponsor = Sponsor::where('id', $id)->first();
+        $sponsor = Sponsor::where('id', $id)->firstOrFail();
         File::move(public_path('uploads/'.$sponsor->photo), public_path('trash/').$sponsor->photo);
         $sponsor->delete();
 
@@ -71,18 +60,7 @@ class AdminSponsorController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\Sponsor',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Sponsor ' .$sponsor->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\Sponsor', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Sponsor ' .$sponsor->name, $logData);
         return redirect()->back()->with('success', 'Photo berhasil di hapus');
     }
 }

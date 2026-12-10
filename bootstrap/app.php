@@ -21,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
         ]);
+        $middleware->web(append: [\App\Http\Middleware\SetLocale::class]);
+        // Callback gateway dikirim server Duitku tanpa token CSRF; keasliannya dicek lewat signature
+        $middleware->validateCsrfTokens(except: ['payment/duitku/callback']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

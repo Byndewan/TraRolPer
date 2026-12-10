@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use App\Models\BlogCategory;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Http\Request;
 use App\Models\Post;
-use Spatie\Activitylog\Models\Activity;
 class AdminPostController extends Controller
 {
     public function index()
@@ -36,7 +36,7 @@ class AdminPostController extends Controller
         ]);
 
         $final_name = 'post_'.time().'.'.$request->photo->extension();
-        $request->photo->move(public_path('uploads/'), $final_name);
+        \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
 
         $obj = new Post();
         $obj->photo = $final_name;
@@ -58,18 +58,7 @@ class AdminPostController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\Post',
-            'subject_id' => $obj->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Blog Post ' .$obj->title,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\Post', $obj->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menambahkan Blog Post ' .$obj->title, $logData);
 
         return redirect()->route('admin_post_index')->with('success', 'Post berhasil ditambahkan');
     }
@@ -77,14 +66,14 @@ class AdminPostController extends Controller
     public function edit($id)
     {
         $categories = BlogCategory::get();
-        $post = Post::where('id', $id)->first();
+        $post = Post::where('id', $id)->firstOrFail();
         return view('admin.post.edit', compact('post','categories'));
     }
 
     public function edit_submit(Request $request, $id)
     {
 
-        $post = Post::where('id', $id)->first();
+        $post = Post::where('id', $id)->firstOrFail();
 
         $request->validate([
             'title' =>'required',
@@ -106,7 +95,7 @@ class AdminPostController extends Controller
             unlink(public_path('uploads/').$post->photo);
 
             $final_name = 'post_'.time().'.'.$request->photo->extension();
-            $request->photo->move(public_path('uploads/'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
             $post->photo = $final_name;
         }
 
@@ -127,18 +116,7 @@ class AdminPostController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\Post',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Blog Post ' .$post->title,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\Post', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Blog Post ' .$post->title, $logData);
 
         return redirect()->route('admin_post_index')->with('success', 'Post berhasil di perbarui');
     }
@@ -151,7 +129,7 @@ class AdminPostController extends Controller
         // Simpan data lama
         $oldData = $posts->getAttributes();
 
-        $post = Post::where('id', $id)->first();
+        $post = Post::where('id', $id)->firstOrFail();
         File::move(public_path('uploads/'.$post->photo), public_path('trash/'.$post->photo));
         $post->delete();
 
@@ -162,18 +140,7 @@ class AdminPostController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\Post',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Blog Post ' .$post->title,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\Post', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Blog Post ' .$post->title, $logData);
 
         return redirect()->route('admin_post_index')->with('success', 'Post berhasil di hapus');
     }

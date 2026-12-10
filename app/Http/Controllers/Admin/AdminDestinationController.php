@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use App\Models\DestinationPhoto;
 use App\Models\DestinationVideo;
 use Illuminate\Support\Facades\Auth;
@@ -10,7 +11,6 @@ use Illuminate\Support\Facades\File;
 // use Illuminate\Support\Facades\File;
 use Illuminate\Http\Request;
 use App\Models\Destination;
-use Spatie\Activitylog\Models\Activity;
 class AdminDestinationController extends Controller
 {
     public function index()
@@ -36,7 +36,7 @@ class AdminDestinationController extends Controller
         ]);
 
         $final_name = 'feaatured_destination_'.time().'.'.$request->featured_photo->extension();
-        $request->featured_photo->move(public_path('uploads/'), $final_name);
+        \App\Support\ImageOptimizer::optimize($request->featured_photo->move(public_path('uploads/'), $final_name));
 
         $obj = new Destination();
         $obj->featured_photo = $final_name;
@@ -68,32 +68,21 @@ class AdminDestinationController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\Destination',
-            'subject_id' => $obj->id,
-            'description' => 'Admin Menambahkan Destination ' .$obj->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\Destination', $obj->id, 'Admin Menambahkan Destination ' .$obj->name, $logData);
 
         return redirect()->route('admin_destination_index')->with('success', 'Destination berhasil ditambahkan');
     }
 
     public function edit($id)
     {
-        $destination = Destination::where('id', $id)->first();
+        $destination = Destination::where('id', $id)->firstOrFail();
         return view('admin.destination.edit', compact('destination'));
     }
 
     public function edit_submit(Request $request, $id)
     {
 
-        $destination = Destination::where('id', $id)->first();
+        $destination = Destination::where('id', $id)->firstOrFail();
 
         $request->validate([
             'name' =>'required|unique:destinations,name,'.$id,
@@ -114,7 +103,7 @@ class AdminDestinationController extends Controller
             unlink(public_path('uploads/').$destination->featured_photo);
 
             $final_name = 'feaatured_destination_'.time().'.'.$request->featured_photo->extension();
-            $request->featured_photo->move(public_path('uploads/'), $final_name);
+            \App\Support\ImageOptimizer::optimize($request->featured_photo->move(public_path('uploads/'), $final_name));
             $destination->featured_photo = $final_name;
         }
 
@@ -143,18 +132,7 @@ class AdminDestinationController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\Destination',
-            'subject_id' => $id,
-            'description' => 'Admin Mengedit Destination ' .$destination->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\Destination', $id, 'Admin Mengedit Destination ' .$destination->name, $logData);
 
         return redirect()->route('admin_destination_index')->with('success', 'Destination berhasil di perbarui');
     }
@@ -177,7 +155,7 @@ class AdminDestinationController extends Controller
             return redirect()->back()->with('error', 'First delete all videos of this destination');
         }
 
-        $destination = Destination::where('id', $id)->first();
+        $destination = Destination::where('id', $id)->firstOrFail();
         File::move(public_path('uploads/'.$destination->featured_photo), public_path('trash/'.$destination->featured_photo));
         $destination->delete();
 
@@ -188,18 +166,7 @@ class AdminDestinationController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\Destination',
-            'subject_id' => $id,
-            'description' => 'Admin Menghapus Destination ' .$destination->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\Destination', $id, 'Admin Menghapus Destination ' .$destination->name, $logData);
 
         return redirect()->route('admin_destination_index')->with('success', 'Destination berhasil di hapus');
     }
@@ -209,7 +176,7 @@ class AdminDestinationController extends Controller
     {
         $trashCount = DestinationPhoto::onlyTrashed()->count();
 
-        $destination = Destination::with('photos')->where('id', $id)->first();
+        $destination = Destination::with('photos')->where('id', $id)->firstOrFail();
         $destination_photos = DestinationPhoto::where('destination_id', $id)->get();
         return view('admin.destination.photos', compact('destination','destination_photos','trashCount'));
     }
@@ -221,7 +188,7 @@ class AdminDestinationController extends Controller
         ]);
 
         $final_name = 'destination_'.time().'.'.$request->photo->extension();
-        $request->photo->move(public_path('uploads/'), $final_name);
+        \App\Support\ImageOptimizer::optimize($request->photo->move(public_path('uploads/'), $final_name));
 
         $obj = new DestinationPhoto();
         $obj->destination_id = $id;
@@ -238,18 +205,7 @@ class AdminDestinationController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\DestinationPhoto',
-            'subject_id' => $obj->id,
-            'description' => 'Admin Menambahkan Destination Photo di ',
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\DestinationPhoto', $obj->id, 'Admin Menambahkan Destination Photo di ', $logData);
 
         return redirect()->back()->with('success', 'Photo is Inserted successfully');
     }
@@ -262,7 +218,7 @@ class AdminDestinationController extends Controller
         // Simpan data lama
         $oldData = $destinations->getAttributes();
 
-        $photo = DestinationPhoto::where('id', $id)->first();
+        $photo = DestinationPhoto::where('id', $id)->firstOrFail();
         File::move(public_path('uploads/'.$photo->photo), public_path('trash/'.$photo->photo));
         $photo->delete();
 
@@ -273,18 +229,7 @@ class AdminDestinationController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\DestinationPhoto',
-            'subject_id' => $id,
-            'description' => 'Admin Menghapus Destination Photo',
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\DestinationPhoto', $id, 'Admin Menghapus Destination Photo', $logData);
 
         return redirect()->back()->with('success', 'Photo berhasil di hapus');
     }
@@ -294,7 +239,7 @@ class AdminDestinationController extends Controller
     {
         $trashCount = DestinationVideo::onlyTrashed()->count();
 
-        $destination = Destination::with('videos')->where('id', $id)->first();
+        $destination = Destination::with('videos')->where('id', $id)->firstOrFail();
         $destination_videos = DestinationVideo::where('destination_id', $id)->get();
         return view('admin.destination.videos', compact('destination','destination_videos','trashCount'));
     }
@@ -320,18 +265,7 @@ class AdminDestinationController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\DestinationVideo',
-            'subject_id' => $obj->id,
-            'description' => 'Admin Menambahkan Destination Video di ',
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\DestinationVideo', $obj->id, 'Admin Menambahkan Destination Video di ', $logData);
 
         return redirect()->back()->with('success', 'Video is Inserted successfully');
     }
@@ -344,7 +278,7 @@ class AdminDestinationController extends Controller
         // Simpan data lama
         $oldData = $destinations->getAttributes();
 
-        $destination_video = DestinationVideo::where('id',$id)->first();
+        $destination_video = DestinationVideo::where('id',$id)->firstOrFail();
         $destination_video->delete();
 
         // Format log
@@ -354,18 +288,7 @@ class AdminDestinationController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\DestinationVideo',
-            'subject_id' => $id,
-            'description' => 'Admin Menghapus Destination Video ',
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\DestinationVideo', $id, 'Admin Menghapus Destination Video ', $logData);
 
         return redirect()->back()->with('success', 'Video berhasil di hapus');
     }

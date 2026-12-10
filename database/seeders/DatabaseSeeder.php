@@ -2,31 +2,39 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\AboutItem;
+use App\Models\ContactItem;
+use App\Models\CounterItem;
+use App\Models\HomeItem;
+use App\Models\Setting;
+use App\Models\TermPrivacyItem;
+use App\Models\WelcomeItem;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Data awal untuk instalasi baru. Aman dijalankan berulang: konten hanya dibuat
+     * bila tabelnya masih kosong. Admin awal dibuat dari ADMIN_EMAIL / ADMIN_PASSWORD (lihat PermissionSeeder).
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(PermissionSeeder::class);
 
-        // $this->call([AdminSeeder::class]);
-        // $this->call([WelcomeItemSeeder::class]);
-        // $this->call([CounterItemSeeder::class]);
-        // $this->call([HomeItemSeeder::class]);
-        // $this->call([AboutItemSeeder::class]);
-        // $this->call([ContactItemSeeder::class]);
-        // $this->call([TermPrivacyItemSeeder::class]);
-        $this->call([SettingSeeder::class]);
+        $content = [
+            Setting::class => SettingSeeder::class,
+            HomeItem::class => HomeItemSeeder::class,
+            WelcomeItem::class => WelcomeItemSeeder::class,
+            AboutItem::class => AboutItemSeeder::class,
+            CounterItem::class => CounterItemSeeder::class,
+            ContactItem::class => ContactItemSeeder::class,
+            TermPrivacyItem::class => TermPrivacyItemSeeder::class,
+        ];
 
-        // User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
+        foreach ($content as $model => $seeder) {
+            if (!$model::query()->exists()) {
+                $this->call($seeder);
+            }
+        }
     }
 }

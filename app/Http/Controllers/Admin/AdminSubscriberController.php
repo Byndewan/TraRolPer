@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use App\Mail\Websitemail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\Subscriber;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminSubscriberController extends Controller
 {
@@ -46,18 +46,7 @@ class AdminSubscriberController extends Controller
             ];
 
             // Simpan log menggunakan insert
-            Activity::insert([
-                'causer_id' => Auth::guard('admin')->user()->id,
-                'causer_type' => 'App\Models\Admin',
-                'log_name' => 'default',
-                'event' =>'send email',
-                'subject_type' => 'App\Models\Subscriber',
-                'subject_id' => $item->id,
-                'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengirim email ke semua subscriber ',
-                'properties' => json_encode($logData), // Simpan dalam format JSON
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            AdminActivity::log('send email', 'App\Models\Subscriber', $item->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengirim email ke semua subscriber ', $logData);
 
         }
 
@@ -68,9 +57,9 @@ class AdminSubscriberController extends Controller
     {
 
         // Ambil data lama
-        $oldData = Subscriber::where('id',$id)->first();
+        $oldData = Subscriber::where('id',$id)->firstOrFail();
 
-        $subscriber = Subscriber::where('id',$id)->first();
+        $subscriber = Subscriber::where('id',$id)->firstOrFail();
         $subscriber->delete();
 
         // Format log
@@ -80,18 +69,7 @@ class AdminSubscriberController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'delete subscriber',
-            'subject_type' => 'App\Models\Subscriber',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus subscriber ' .$subscriber->email,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('delete subscriber', 'App\Models\Subscriber', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus subscriber ' .$subscriber->email, $logData);
 
         return redirect()->back()->with('success', 'Subscriber berhasil di hapus.');
     }

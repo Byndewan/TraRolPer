@@ -1,93 +1,63 @@
 @extends('front.layout.master')
 
+@section('title', $team_member->name)
+@section('meta_description', strip_tags($team_member->biography ?? ''))
+
 @section('main_content')
-@php
-   $setting = App\Models\Setting::where('id', 1)->first();
-@endphp
-    <div class="page-top" style="background-image: url({{ asset('uploads/'.$setting->banner) }})">
-    <div class="container">
-        <div class="row">
-            <div class="col-md-12">
-                <h2>{{ $team_member->name }}</h2>
-                <div class="breadcrumb-container">
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="{{ route('home') }}">Beranda</a></li>
-                        <li class="breadcrumb-item"><a href="{{ route('team_members') }}">Anggota Tim</a></li>
-                        <li class="breadcrumb-item active">{{ $team_member->name }}</li>
-                    </ol>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+    @php
+        $memberSocials = array_filter([
+            'facebook' => 'fab fa-facebook-f', 'twitter' => 'fab fa-twitter',
+            'linkedin' => 'fab fa-linkedin-in', 'instagram' => 'fab fa-instagram',
+        ], fn ($icon, $key) => !empty($team_member->$key), ARRAY_FILTER_USE_BOTH);
+        $details = array_filter([
+            ['fas fa-briefcase', __('Jabatan'), $team_member->designation, null],
+            ['far fa-envelope', __('Email'), $team_member->email, $team_member->email ? 'mailto:' . $team_member->email : null],
+            ['fas fa-phone-alt', __('Telepon'), $team_member->phone, $team_member->phone ? 'tel:' . preg_replace('/[^0-9+]/', '', $team_member->phone) : null],
+            ['fas fa-map-marker-alt', __('Alamat'), $team_member->address, null],
+        ], fn ($d) => !empty($d[2]));
+    @endphp
 
+    @include('front.partials.page_hero', [
+        'title' => $team_member->name,
+        'subtitle' => $team_member->designation,
+        'crumbs' => [__('Tim Kami') => route('team_members'), $team_member->name => null],
+        'compact' => true,
+    ])
 
-<div class="team-single pt_70 pb_70 bg_f3f3f3">
-    <div class="container">
-        <div class="row">
-            <div class="col-md-3">
-                <div class="photo">
-                    <img src="{{ asset('uploads/'.$team_member->photo) }}" alt="">
-                </div>
-            </div>
-            <div class="col-md-9">
-                <div class="table-responsive">
-                    <table class="table table-bordered">
-                        <tr>
-                            <td>Nama</td>
-                            <td>{{ $team_member->name }}</td>
-                        </tr>
-                        <tr>
-                            <td>Jabatan</td>
-                            <td>{{ $team_member->designation }}</td>
-                        </tr>
-                        <tr>
-                            <td>Alamat</td>
-                            <td>{{ $team_member->address }}</td>
-                        </tr>
-                        <tr>
-                            <td>Alamat Email</td>
-                            <td>{{ $team_member->email }}</td>
-                        </tr>
-                        <tr>
-                            <td>No Telpon</td>
-                            <td>{{ $team_member->phone }}</td>
-                        </tr>
-                        @if ( $team_member->facebook != '' || $team_member->twitter != '' || $team_member->linkedin != '' || $team_member->instagram != '')
-                        <tr>
-                            <td>Social Media</td>
-                            <td>
-                                <ul>
-                                    @if ($team_member->facebook != '')
-                                    <li><a href="{{ $team_member->facebook }}" target="_blank"><i class="fab fa-facebook-f"></i></a></li>
-                                    @endif
-                                    @if ($team_member->twitter != '')
-                                    <li><a href="{{ $team_member->twitter }}" target="_blank"><i class="fab fa-twitter"></i></a></li>
-                                    @endif
-                                    @if ($team_member->linkedin != '')
-                                    <li><a href="{{ $team_member->linkedin }}" target="_blank"><i class="fab fa-linkedin-in"></i></a></li>
-                                    @endif
-                                    @if ($team_member->instagram != '')
-                                    <li><a href="{{ $team_member->instagram }}" target="_blank"><i class="fab fa-instagram"></i></a></li>
-                                    @endif
-                                </ul>
-                            </td>
-                        </tr>
+    <section class="section-sm">
+        <div class="container">
+            <div class="row g-4 g-xl-5">
+                <div class="col-lg-4">
+                    <div class="content-block sidebar-sticky">
+                        <img src="{{ asset('uploads/' . $team_member->photo) }}" alt="{{ $team_member->name }}" class="w-100 rounded-lg mb-3" style="aspect-ratio:1;object-fit:cover">
+                        <div class="d-grid gap-2">
+                            @foreach ($details as [$icon, $label, $value, $href])
+                                <div class="info-tile">
+                                    <span class="it-icon"><i class="{{ $icon }}"></i></span>
+                                    <div class="min-w-0">
+                                        <div class="it-label">{{ $label }}</div>
+                                        <div class="it-value text-break">@if ($href)<a href="{{ $href }}">{{ $value }}</a>@else{{ $value }}@endif</div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                        @if ($memberSocials)
+                            <div class="social-links dark mt-3">
+                                @foreach ($memberSocials as $key => $icon)
+                                    <a href="{{ $team_member->$key }}" target="_blank" rel="noopener" aria-label="{{ ucfirst($key) }}"><i class="{{ $icon }}"></i></a>
+                                @endforeach
+                            </div>
                         @endif
-                    </table>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="content-block">
+                        <h2><span class="h-icon"><i class="far fa-user"></i></span>{{ __('Biografi') }}</h2>
+                        <div class="prose">{!! clean($team_member->biography) !!}</div>
+                    </div>
+                    <a href="{{ route('team_members') }}" class="link-arrow"><i class="fas fa-arrow-left"></i> {{ __('Kembali ke tim') }}</a>
                 </div>
             </div>
-
-            <div class="col-md-12 mt_30">
-                <h4>Biografi {{ $team_member->name }}</h4>
-                <div class="description">
-                    <p>
-                        {!! $team_member->biography !!}
-                    </p>
-                </div>
-            </div>
-
         </div>
-    </div>
-</div>
+    </section>
 @endsection

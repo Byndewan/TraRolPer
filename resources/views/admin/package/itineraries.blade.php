@@ -40,7 +40,7 @@
                                                 {{ $item->name }}
                                             </td>
                                             <td>
-                                                {!! $item->description !!}
+                                                {!! clean($item->description) !!}
                                             </td>
                                             @if (auth('admin')->user()?->can('tambah.rencana'))
                                             <td class="pt_10 pb_10">

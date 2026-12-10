@@ -1,274 +1,117 @@
 @extends('front.layout.master')
 
+@section('title', $destination->name)
+@section('meta_description', strip_tags($destination->description ?? ''))
+@section('og_image', asset('uploads/' . $destination->featured_photo))
+
 @section('main_content')
     @php
-   $setting = App\Models\Setting::where('id', 1)->first();
-@endphp
-    <div class="page-top" style="background-image: url({{ asset('uploads/'.$setting->banner) }})">
+        $facts = array_filter([
+            ['fas fa-flag', __('Negara'), $destination->country, false],
+            ['fas fa-language', __('Bahasa'), $destination->language, false],
+            ['fas fa-coins', __('Mata uang'), $destination->currency, false],
+            ['far fa-clock', __('Zona waktu'), $destination->timezone, false],
+            ['fas fa-vector-square', __('Luas wilayah'), $destination->area, false],
+            ['far fa-calendar-check', __('Waktu terbaik berkunjung'), $destination->best_time, true],
+            ['fas fa-passport', __('Persyaratan visa'), $destination->visa_requirement, true],
+            ['fas fa-hiking', __('Kegiatan'), $destination->activity, true],
+            ['fas fa-heartbeat', __('Kesehatan & keselamatan'), $destination->health_safety, true],
+        ], fn ($f) => trim(strip_tags((string) $f[2])) !== '');
+    @endphp
+
+    @include('front.partials.page_hero', [
+        'title' => $destination->name,
+        'subtitle' => $destination->country,
+        'crumbs' => [__('Destinasi') => route('destinations'), $destination->name => null],
+        'image' => asset('uploads/' . $destination->featured_photo),
+    ])
+
+    <section class="section-sm">
         <div class="container">
-            <div class="row">
-                <div class="col-md-12">
-                    <h2>{{ $destination->name }}</h2>
-                    <div class="breadcrumb-container">
-                        <ol class="breadcrumb">
-                            <li class="breadcrumb-item"><a href="{{ route('home') }}">Beranda</a></li>
-                            <li class="breadcrumb-item"><a href="{{ route('destinations') }}">Destinasi</a></li>
-                            <li class="breadcrumb-item active">{{ $destination->name }}</li>
-                        </ol>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-
-    <div class="destination-detail pt_50 pb_50">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-12 col-md-12">
-                    <div class="main-item mb_50">
-                        <div class="main-photo">
-                            <img src="{{ asset('uploads/' . $destination->featured_photo) }}" alt="">
-                        </div>
-                    </div>
-                    <div class="main-item mb_50">
-                        <h2>
-                            Keterangan
-                        </h2>
-                        <p>
-                            {!! $destination->description !!}
-                        </p>
+            <div class="row g-4 g-xl-5">
+                <div class="col-lg-8">
+                    <div class="content-block">
+                        <h2><span class="h-icon"><i class="fas fa-compass"></i></span>{{ __('Tentang :n', ['n' => $destination->name]) }}</h2>
+                        <div class="prose">{!! clean($destination->description) !!}</div>
                     </div>
 
-
-                    @if($packages->count() > 0)
-                    <div class="main-item mb_50">
-                        <h2>Paket</h2>
-                        <div class="package">
-                            <div class="row">
+                    @if ($packages->count())
+                        <div class="content-block">
+                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                <h2 class="m-0 d-flex align-items-center gap-2 h4"><span class="h-icon"><i class="fas fa-suitcase-rolling"></i></span>{{ __('Paket ke :n', ['n' => $destination->name]) }}</h2>
+                                <a href="{{ route('packages', ['destination_id' => $destination->id]) }}" class="link-arrow small">{{ __('Lihat semua') }} <i class="fas fa-arrow-right"></i></a>
+                            </div>
+                            <div class="row g-3">
                                 @foreach ($packages as $item)
-                                    <div class="col-lg-4 col-md-6">
-                                        <div class="item pb_25">
-                                            <div class="photo">
-                                                <a href="{{ route('package', $item->slug) }}"><img
-                                                        src="{{ asset('uploads/' . $item->featured_photo) }}"
-                                                        alt=""></a>
-                                                <div class="wishlist">
-                                                    <a href=""><i class="far fa-heart"></i></a>
-                                                </div>
-                                            </div>
-                                            <div class="text">
-                                                <div class="price">
-                                                    Rp. {{ number_format($item->price) }} @if ($item->old_price != '')
-                                                        <del>Rp. {{ number_format($item->old_price) }}</del>
-                                                    @endif
-                                                </div>
-                                                <h2>
-                                                    <a href="{{ route('package', $item->slug) }}">{{ $item->name }}</a>
-                                                </h2>
-                                                @if ($item->total_score || $item->total_rating)
-                                                    <div class="review">
-                                                        @php
-                                                            $rating = $item->total_score / $item->total_rating;
-                                                        @endphp
-                                                        @for ($i = 1; $i <= 5; $i++)
-                                                            @if ($i <= $rating)
-                                                                <i class="fas fa-star"></i>
-                                                            @elseif($i - 0.5 <= $rating)
-                                                                <i class="fas fa-star-half-alt"></i>
-                                                            @else
-                                                                <i class="far fa-star"></i>
-                                                            @endif
-                                                        @endfor
-                                                        ({{ $item->reviews->count() }} Ulasan)
-                                                    </div>
-                                                @else
-                                                    <div class="review">
-                                                        @for ($i = 1; $i <= 5; $i++)
-                                                            <i class="far fa-star"></i>
-                                                        @endfor
-                                                        ({{ $item->reviews->count() }} Ulasan)
-                                                    </div>
-                                                @endif
-                                                <div class="element">
-                                                    <div class="element-left">
-                                                        <i class="fas fa-plane-departure"></i>
-                                                        {{ $item->destination->name }}
-                                                    </div>
-                                                    <div class="element-right">
-                                                        <i class="fas fa-th-large"></i>
-                                                        {{ $item->package_amenities->count() }}
-                                                        Fasilitas
-                                                    </div>
-                                                </div>
-                                                <div class="element">
-                                                    <div class="element-left">
-                                                        <i class="fas fa-users"></i> {{ $item->tours->count() }} Tur
-                                                    </div>
-                                                    <div class="element-right">
-                                                        <i class="fas fa-clock"></i>
-                                                        {{ $item->package_itinerary->count() }} Hari
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
+                                    <div class="col-md-6">@include('front.partials.package_card', ['item' => $item])</div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    @if ($destination_photos->count())
+                        <div class="content-block">
+                            <h2><span class="h-icon"><i class="far fa-images"></i></span>{{ __('Galeri') }}</h2>
+                            <div class="media-grid" data-gallery>
+                                @foreach ($destination_photos as $photo)
+                                    <a href="{{ asset('uploads/' . $photo->photo) }}" class="magnific">
+                                        <img src="{{ asset('uploads/' . $photo->photo) }}" alt="{{ $destination->name }}" loading="lazy">
+                                    </a>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    @if ($destination_videos->count())
+                        <div class="content-block">
+                            <h2><span class="h-icon"><i class="fas fa-film"></i></span>{{ __('Video') }}</h2>
+                            <div class="row g-3">
+                                @foreach ($destination_videos as $video)
+                                    <div class="col-sm-6">
+                                        <a class="video-thumb video-popup" href="https://www.youtube.com/watch?v={{ $video->video }}" aria-label="{{ __('Putar video') }}">
+                                            <img src="https://img.youtube.com/vi/{{ $video->video }}/hqdefault.jpg" alt="" loading="lazy">
+                                            <span class="play"><span><i class="fas fa-play"></i></span></span>
+                                        </a>
                                     </div>
                                 @endforeach
                             </div>
                         </div>
+                    @endif
+
+                    @if ($destination->map)
+                        <div class="content-block">
+                            <h2><span class="h-icon"><i class="fas fa-map"></i></span>{{ __('Peta') }}</h2>
+                            <div class="map-embed">{!! clean($destination->map, 'embed') !!}</div>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="sidebar-sticky d-grid gap-3">
+                        @if ($facts)
+                            <div class="content-block mb-0">
+                                <h2 class="h5"><span class="h-icon"><i class="fas fa-info"></i></span>{{ __('Info penting') }}</h2>
+                                <div class="d-grid gap-2">
+                                    @foreach ($facts as [$icon, $label, $value, $rich])
+                                        <div class="info-tile">
+                                            <span class="it-icon"><i class="{{ $icon }}"></i></span>
+                                            <div class="min-w-0">
+                                                <div class="it-label">{{ $label }}</div>
+                                                <div class="it-value">@if ($rich){!! clean($value) !!}@else{{ $value }}@endif</div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+                        <div class="cta-band p-4">
+                            <h2 class="h4">{{ __('Tertarik ke :n?', ['n' => $destination->name]) }}</h2>
+                            <p class="small mb-3">{{ __('Lihat jadwal keberangkatan dan amankan kursimu.') }}</p>
+                            <a href="{{ route('packages', ['destination_id' => $destination->id]) }}" class="btn btn-white">{{ __('Lihat Paket') }} <i class="fas fa-arrow-right"></i></a>
+                        </div>
                     </div>
-                    @endif
-
-                    @if (
-                        $destination->country != '' ||
-                            $destination->language != '' ||
-                            $destination->currency != '' ||
-                            $destination->visa_requirement != '' ||
-                            $destination->area != '' ||
-                            $destination->timezone != '' ||
-                            $destination->activity != '' ||
-                            $destination->best_time != '' ||
-                            $destination->health_safety != '')
-                        <div class="main-item mb_50">
-                            <h2>
-                                Informasi
-                            </h2>
-                            <div class="summary">
-                                <div class="table-responsive">
-                                    <table class="table table-bordered">
-                                        @if ($destination->country != '')
-                                            <tr>
-                                                <td><b>Negara</b></td>
-                                                <td>{{ $destination->country }}</td>
-                                            </tr>
-                                        @endif
-                                        @if ($destination->language != '')
-                                            <tr>
-                                                <td><b>Bahasa yang digunakan</b></td>
-                                                <td>{{ $destination->language }}</td>
-                                            </tr>
-                                        @endif
-                                        @if ($destination->currency != '')
-                                            <tr>
-                                                <td><b>Mata Uang yang Digunakan</b></td>
-                                                <td>{{ $destination->currency }}</td>
-                                            </tr>
-                                        @endif
-                                        @if ($destination->visa_requirement != '')
-                                            <tr>
-                                                <td><b>Persyaratan Visa</b></td>
-                                                <td>
-                                                    {!! $destination->visa_requirement !!}
-                                                </td>
-                                            </tr>
-                                        @endif
-                                        @if ($destination->area != '')
-                                            <tr>
-                                                <td><b>Daerah</b></td>
-                                                <td>
-                                                    {{ $destination->area }}
-                                                </td>
-                                            </tr>
-                                        @endif
-                                        @if ($destination->timezone != '')
-                                            <tr>
-                                                <td><b>Zona Waktu</b></td>
-                                                <td>
-                                                    {{ $destination->timezone }}
-                                                </td>
-                                            </tr>
-                                        @endif
-                                        @if ($destination->activity != '')
-                                            <tr>
-                                                <td><b>Kegiatan</b></td>
-                                                <td>
-                                                    {!! $destination->activity !!}
-                                                </td>
-                                            </tr>
-                                        @endif
-                                        @if ($destination->best_time != '')
-                                            <tr>
-                                                <td><b>Waktu Terbaik untuk Berkunjung</b></td>
-                                                <td>
-                                                    {!! $destination->best_time !!}
-                                                </td>
-                                            </tr>
-                                        @endif
-                                        @if ($destination->health_safety != '')
-                                            <tr>
-                                                <td><b>Kesehatan dan Keselamatan</b></td>
-                                                <td>
-                                                    {!! $destination->health_safety !!}
-                                                </td>
-                                            </tr>
-                                        @endif
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                    @endif
-
-                    @if ($destination_photos->count() > 0)
-                        <div class="main-item mb_50">
-                            <h2>
-                                Foto
-                            </h2>
-                            <div class="photo-all">
-                                <div class="row">
-
-                                    @foreach ($destination_photos as $photo)
-                                        <div class="col-md-6 col-lg-3">
-                                            <div class="item">
-                                                <a href="{{ asset('uploads/' . $photo->photo) }}" class="magnific">
-                                                    <img src="{{ asset('uploads/' . $photo->photo) }}">
-                                                </a>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    @endif
-
-                    @if ($destination_videos->count() > 0)
-                        <div class="main-item mb_50">
-                            <h2>
-                                Video
-                            </h2>
-                            <div class="video-all">
-                                <div class="row">
-
-                                    @foreach ($destination_videos as $video)
-                                        <div class="col-md-6 col-lg-6">
-                                            <div class="item">
-                                                <a class="video-button"
-                                                    href="http://www.youtube.com/watch?v={{ $video->video }}">
-                                                    <img src="http://img.youtube.com/vi/{{ $video->video }}/0.jpg"
-                                                        alt="">
-                                                    <div class="icon">
-                                                        <i class="far fa-play-circle"></i>
-                                                    </div>
-                                                    <div class="bg"></div>
-                                                </a>
-                                            </div>
-                                        </div>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                    @endif
-
-                    @if ($destination->map != '')
-                        <div class="main-item">
-                            <h2>Map</h2>
-                            <div class="location-map">
-                                {!! $destination->map !!}
-                            </div>
-                        </div>
-                    @endif
-
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 @endsection

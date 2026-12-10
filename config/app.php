@@ -67,6 +67,16 @@ return [
 
     'timezone' => env('APP_TIMEZONE', 'UTC'),
 
+    // Proxy/CDN di depan aplikasi (mis. Cloudflare, load balancer): '*' atau daftar IP dipisah koma
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    // Admin awal yang dibuat `php artisan db:seed` pada instalasi baru
+    'seed_admin' => [
+        'email' => env('ADMIN_EMAIL'),
+        'password' => env('ADMIN_PASSWORD'),
+        'name' => env('ADMIN_NAME', 'Super Admin'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
@@ -78,7 +88,7 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => env('APP_LOCALE', 'id'),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

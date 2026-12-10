@@ -3,62 +3,72 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Package;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Http\Request;
 use App\Models\Review;
-use Spatie\Activitylog\Models\Activity;
+use App\Support\AdminActivity;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class AdminReviewController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $trashCount = Review::onlyTrashed()->count();
+        $pendingCount = Review::where('status', Review::PENDING)->count();
 
-        $reviews = Review::with(['user','package'])->get();
-        return view('admin.review.index', compact('reviews','trashCount'));
+        $reviews = Review::with(['user', 'package'])
+            ->when($request->status, fn ($q) => $q->where('status', $request->status))
+            ->orderByRaw("status = ? desc", [Review::PENDING]) // yang menunggu moderasi tampil paling atas
+            ->latest()
+            ->get();
+
+        return view('admin.review.index', compact('reviews', 'trashCount', 'pendingCount'));
+    }
+
+    public function approve($id)
+    {
+        $review = Review::findOrFail($id);
+        if ($review->status === Review::APPROVED) {
+            return back()->with('error', 'Ulasan ini sudah disetujui.');
+        }
+
+        $review->status = Review::APPROVED;
+        $review->save();
+        $review->applyToPackage(+1);
+
+        AdminActivity::log('updated', Review::class, $review->id, 'Admin ' . Auth::guard('admin')->user()->name . ' Menyetujui ulasan #' . $review->id, null);
+
+        return back()->with('success', 'Ulasan disetujui dan tampil di halaman paket.');
+    }
+
+    public function reply(Request $request, $id)
+    {
+        $request->validate([
+            'admin_reply' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $review = Review::findOrFail($id);
+        $review->admin_reply = $request->filled('admin_reply') ? $request->admin_reply : null;
+        $review->replied_at = $review->admin_reply ? now() : null;
+        $review->save();
+
+        AdminActivity::log('updated', Review::class, $review->id, 'Admin ' . Auth::guard('admin')->user()->name . ' Membalas ulasan #' . $review->id, null);
+
+        return back()->with('success', $review->admin_reply ? 'Balasan tersimpan.' : 'Balasan dihapus.');
     }
 
     public function delete($id)
     {
+        $review = Review::findOrFail($id);
+        $oldData = $review->getAttributes();
 
-        $reviews = Review::findOrFail($id);
+        $review->delete();
+        $review->applyToPackage(-1);
 
-        // Simpan data lama
-        $oldData = $reviews->getAttributes();
-
-        $obj = Review::where('id', $id)->first();
-        $rating = $obj->rating;
-        $package_id = $obj->package_id;
-        $obj->delete();
-
-        $package_data = Package::where('id',$package_id)->first();
-        $updated_total_rating = $package_data->total_rating - 1;
-        $updated_total_score = $package_data->total_score - $rating;
-        $package_data->total_rating = $updated_total_rating;
-        $package_data->total_score = $updated_total_score;
-        $package_data->save();
-
-        // Format log
-        $logData = [
+        AdminActivity::log('deleted', Review::class, $id, 'Admin ' . Auth::guard('admin')->user()->name . ' Menghapus Review ' . $review->comment, [
             'attributes' => 'Null',
             'old' => $oldData,
-        ];
-
-        // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\Review',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Review ' .$obj->comment,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
         ]);
 
-        return redirect()->back()->with('success','Review berhasil di hapus');
+        return redirect()->back()->with('success', 'Review berhasil di hapus');
     }
 }

@@ -78,8 +78,9 @@ class AdminTrashController extends Controller
         return redirect()->back();
     }
     public function ReviewTrashRestore($id){
-        $review = Review::withTrashed()->find($id);
+        $review = Review::onlyTrashed()->findOrFail($id);
         $review->restore();
+        $review->applyToPackage(+1); // rating dikembalikan, karena saat dihapus rating dikurangi
         return redirect()->back();
     }
 

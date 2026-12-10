@@ -1,73 +1,27 @@
-@extends('admin.layout.master')
+@extends('admin.auth2.layout')
 
-@section('main_content')
+@section('title', 'Masuk')
 
-    <body>
-        <div id="app">
-            <div class="main-wrapper">
-                <section class="section">
-                    <div class="container container-login">
-                        <div class="row">
-                            <div
-                                class="col-12 col-sm-8 offset-sm-2 col-md-6 offset-md-3 col-lg-6 offset-lg-3 col-xl-4 offset-xl-4">
-                                <div class="card card-primary border-box">
-                                    <div class="card-header card-header-auth">
-                                        <h4 class="text-center">Admin Panel Login</h4>
-                                    </div>
-                                    <div class="card-body card-body-auth">
-                                        <form method="POST" action="{{ route('admin_login_submit') }}">
-                                            @csrf
-                                            <div class="form-group">
-                                                <input type="email" class="form-control" name="email"
-                                                    placeholder="Alamat Email" value="" autocomplete="off" autofocus>
-                                            </div>
-                                            {{-- <div class="form-group">
-                                                <input type="password" class="form-control" name="password"
-                                                    placeholder="Kata Sandi">
-                                            </div> --}}
-                                            <div class="form-group position-relative">
-                                                <input type="password" class="form-control" id="password" name="password" placeholder="Kata Sandi">
-                                                <button type="button" id="togglePassword"
-                                                    class="btn btn-light position-absolute"
-                                                    style="right: 10px; top: 50%; transform: translateY(-50%); border: none;">
-                                                    <i class="fas fa-eye"></i>
-                                                </button>
-                                            </div>
+@section('auth_content')
+    <h1>Masuk ke panel admin</h1>
+    <p class="text-muted">Kelola paket, booking, dan konten situs.</p>
 
-                                            <div class="form-group">
-                                                <button type="submit" class="btn btn-primary btn-lg w_100_p">
-                                                    Login
-                                                </button>
-                                            </div>
-                                            <div class="form-group">
-                                                <div>
-                                                    <a href="{{ route('admin_forget_password') }}">Lupa Kata Sandi?
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-
-                <script>
-                    document.addEventListener("DOMContentLoaded", function () {
-                        const togglePassword = document.getElementById("togglePassword");
-                        const passwordField = document.getElementById("password");
-                        const icon = togglePassword.querySelector("i");
-
-                        togglePassword.addEventListener("click", function () {
-                            const type = passwordField.getAttribute("type") === "password" ? "text" : "password";
-                            passwordField.setAttribute("type", type);
-
-                            icon.classList.toggle("fa-eye");
-                            icon.classList.toggle("fa-eye-slash");
-                        });
-                    });
-                </script>
-
-            @endsection
+    <form method="POST" action="{{ route('admin_login_submit') }}" class="d-grid gap-3">
+        @csrf
+        <div>
+            <label for="email" class="form-label">Email</label>
+            <input type="email" class="form-control" id="email" name="email" value="{{ old('email') }}" placeholder="admin@email.com" autocomplete="username" required autofocus>
+        </div>
+        <div>
+            <div class="d-flex justify-content-between align-items-baseline">
+                <label for="password" class="form-label">Kata Sandi</label>
+                <a href="{{ route('admin_forget_password') }}" class="small fw-semibold">Lupa kata sandi?</a>
+            </div>
+            <div class="adm-pass">
+                <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
+                <button type="button" class="toggle" aria-label="Tampilkan kata sandi" aria-pressed="false"><i class="far fa-eye"></i></button>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100 mt-1">Masuk</button>
+    </form>
+@endsection

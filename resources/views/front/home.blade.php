@@ -1,443 +1,314 @@
 @extends('front.layout.master')
 
+@section('meta_description', __('TripSummit: pesan paket wisata domestik dan mancanegara, lihat jadwal tur, dan bayar dengan mudah.'))
+
 @section('main_content')
+    @php
+        $slides = $sliders->isNotEmpty() ? $sliders : collect([(object) [
+            'photo' => $setting->banner, 'heading' => __('Temukan petualangan berikutnya'),
+            'text' => __('Paket wisata pilihan dengan jadwal pasti, harga transparan, dan pembayaran aman.'),
+            'button_text' => '', 'button_link' => '',
+        ]]);
+        $show = fn ($key) => $home_item && $home_item->$key === 'Show';
+    @endphp
 
-    <!-- <script>
-        const chatContainer = document.querySelector('.chat-container');
-        const chatMessages = document.getElementById('chatMessages');
-        const messageInput = document.getElementById('messageInput');
-        const sendButton = document.getElementById('sendButton');
-        const toggleChatButton = document.getElementById('toggleChat');
-        const closeChatButton = document.getElementById('closeChat');
-        const chatHeader = document.getElementById('chatHeader');
-
-        // Fungsi append message
-        function appendMessage(text, sender) {
-            const emptyMessage = document.querySelector('.empty-message');
-            if (emptyMessage) emptyMessage.remove();
-
-            const messageElement = document.createElement('div');
-            messageElement.classList.add('message');
-            messageElement.classList.add(sender === 'user' ? 'user-message' : 'bot-message');
-            messageElement.textContent = text;
-            chatMessages.appendChild(messageElement);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-        }
-
-        // Fungsi kirim pesan
-        function sendMessage() {
-            const messageText = messageInput.value.trim();
-            if (!messageText) return;
-
-            appendMessage(messageText, 'user');
-            messageInput.value = '';
-
-            // Kirim pesan ke Tawk.to
-            if (typeof Tawk_API !== 'undefined') {
-                Tawk_API.sendMessage(messageText);
-            }
-        }
-
-        // Event listeners
-        sendButton.addEventListener('click', sendMessage);
-        messageInput.addEventListener('keypress', (event) => {
-            if (event.key === 'Enter') {
-                sendMessage();
-            }
-        });
-
-        // Toggle chat visibility
-        toggleChatButton.addEventListener('click', () => {
-            if (chatContainer.style.display === 'none') {
-                chatContainer.style.display = 'flex';
-                messageInput.focus();
-                Tawk_API.showWidget();
-            } else {
-                chatContainer.style.display = 'none';
-                Tawk_API.hideWidget();
-            }
-        });
-
-        // Close chat functionality
-        closeChatButton.addEventListener('click', () => {
-            chatContainer.style.display = 'none';
-            Tawk_API.hideWidget();
-        });
-
-        // Inisialisasi Tawk.to
-        Tawk_API.onLoad = function() {
-            Tawk_API.hideWidget(); // Sembunyikan widget default
-
-            // Listen untuk pesan masuk
-            Tawk_API.onChatMessageReceived = {
-                addListener: function(callback) {
-                    window.addEventListener('message', function(e) {
-                        if (e.data.action === 'tawkMessageReceived') {
-                            const message = e.data.message;
-                            callback(message);
-                        }
-                    });
-                }
-            };
-
-            Tawk_API.onChatMessageReceived.addListener(function(message) {
-                appendMessage(message, 'bot');
-            });
-        };
-
-    </script> -->
-
-    <div class="slider">
-        <div class="slide-carousel owl-carousel">
-            @foreach ($sliders as $slider)
-                <div class="item" style="background-image: url({{ asset('uploads/' . $slider->photo) }})">
-                    <div class="text">
-                        <div class="container">
-                            <div class="row">
-                                <div class="col-lg-6">
-                                    <div class="text-wrapper">
-                                        <div class="text-content">
-                                            <h2>{{ $slider->heading }}</h2>
-                                            <p>
-                                                {!! nl2br($slider->text) !!}
-                                            </p>
-                                            @if ($slider->button_text != '')
-                                                <div class="button-style-1 mt_20">
-                                                    <a href="{{ $slider->button_link }}"
-                                                        target="_blank">{{ $slider->button_text }}</a>
-                                                </div>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+    {{-- HERO --}}
+    <section class="hero" data-hero aria-label="{{ __('Sorotan') }}">
+        <div class="hero-slides" aria-hidden="true">
+            @foreach ($slides as $slide)
+                <div class="hero-slide {{ $loop->first ? 'is-active' : '' }}" style="background-image:url('{{ asset('uploads/' . $slide->photo) }}')"></div>
             @endforeach
         </div>
+        <div class="container">
+            <div class="hero-content">
+                @foreach ($slides as $slide)
+                    <div data-hero-text @if (!$loop->first) hidden @endif>
+                        <span class="hero-eyebrow"><i class="fas fa-mountain"></i>{{ __('Jelajahi Indonesia & dunia') }}</span>
+                        <h1>{{ $slide->heading }}</h1>
+                        @if ($slide->text)
+                            <div class="lead">{!! clean(nl2br($slide->text)) !!}</div>
+                        @endif
+                        <div class="d-flex flex-wrap gap-2 mt-4">
+                            <a href="{{ route('packages') }}" class="btn btn-accent btn-lg">{{ __('Lihat Paket') }} <i class="fas fa-arrow-right"></i></a>
+                            @if ($slide->button_text)
+                                <a href="{{ $slide->button_link }}" class="btn btn-glass btn-lg" target="_blank" rel="noopener">{{ $slide->button_text }}</a>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+                @if ($slides->count() > 1)
+                    <div class="hero-dots">
+                        @foreach ($slides as $slide)
+                            <button type="button" class="{{ $loop->first ? 'is-active' : '' }}" aria-label="{{ __('Slide :n', ['n' => $loop->iteration]) }}"></button>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </div>
+    </section>
+
+    {{-- PENCARIAN CEPAT --}}
+    <div class="container">
+        <div class="hero-search" data-reveal>
+            <form action="{{ route('packages') }}" method="GET" role="search">
+                <div class="field">
+                    <i class="fas fa-search"></i>
+                    <div class="flex-grow-1">
+                        <label for="hs-name">{{ __('Mau ke mana?') }}</label>
+                        <input type="text" id="hs-name" name="name" placeholder="{{ __('Cari nama paket') }}">
+                    </div>
+                </div>
+                <div class="field">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <div class="flex-grow-1">
+                        <label for="hs-dest">{{ __('Destinasi') }}</label>
+                        <select id="hs-dest" name="destination_id">
+                            <option value="">{{ __('Semua destinasi') }}</option>
+                            @foreach ($search_destinations as $d)
+                                <option value="{{ $d->id }}">{{ $d->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <i class="fas fa-wallet"></i>
+                    <div class="flex-grow-1">
+                        <label for="hs-budget">{{ __('Budget per orang') }}</label>
+                        <select id="hs-budget" name="max_price">
+                            <option value="">{{ __('Bebas') }}</option>
+                            <option value="1000000">{{ __('Hingga Rp1 juta') }}</option>
+                            <option value="3000000">{{ __('Hingga Rp3 juta') }}</option>
+                            <option value="5000000">{{ __('Hingga Rp5 juta') }}</option>
+                            <option value="10000000">{{ __('Hingga Rp10 juta') }}</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg">{{ __('Cari Paket') }}</button>
+            </form>
+        </div>
     </div>
 
-    @if ($welcome_items->status == 'Show')
-        <div class="special pt_70 pb_70">
+    {{-- NILAI UTAMA --}}
+    <section class="section-sm">
+        <div class="container">
+            <div class="row g-3 g-lg-4">
+                @foreach ([
+                    ['fas fa-tags', __('Harga transparan'), __('Harga dihitung di sistem, tanpa biaya tersembunyi.')],
+                    ['far fa-calendar-check', __('Jadwal pasti'), __('Lihat sisa kursi tiap keberangkatan secara langsung.')],
+                    ['fas fa-undo-alt', __('Pembatalan jelas'), __('Ajukan refund sebelum batas waktu, langsung dari akun Anda.')],
+                    ['fas fa-ticket-alt', __('E-ticket instan'), __('E-ticket PDF dikirim ke email setelah pembayaran lunas.')],
+                ] as $i => [$icon, $title, $text])
+                    <div class="col-6 col-lg-3" data-reveal data-reveal-delay="{{ $i * 80 }}">
+                        <div class="d-flex gap-3 align-items-start">
+                            <span class="feature-icon flex-shrink-0 mb-0" style="width:46px;height:46px;font-size:1.05rem"><i class="{{ $icon }}"></i></span>
+                            <div>
+                                <b class="text-ink d-block">{{ $title }}</b>
+                                <span class="small text-muted d-none d-md-block">{{ $text }}</span>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    {{-- DESTINASI --}}
+    @if ($show('destination_status') && $destinations->isNotEmpty())
+        <section class="section section-tight">
             <div class="container">
-                <div class="row">
-                    <div class="col-md-12">
-                        <div class="full-section">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <div class="left-side">
-                                        <div class="inner">
-                                            <h3>{{ $welcome_items->heading }}</h3>
-                                            <p>
-                                                {!! nl2br($welcome_items->description) !!}
-                                            </p>
-                                            @if ($welcome_items->button_text != '')
-                                                <div class="button-style-1 mt_20">
-                                                    <a href="{{ $welcome_items->button_link }}"
-                                                        target="_blank">{{ $welcome_items->button_text }}</a>
-                                                </div>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="right-side"
-                                        style="background-image:url({{ asset('uploads/' . $welcome_items->photo) }});">
-                                        <a class="video-button"
-                                            href="https://www.youtube.com/watch?v={{ $welcome_items->video }}"><span></span></a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    @endif
-
-    @if ($home_item->destination_status == 'Show')
-    <div class="destination pt_70 pb_70">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-12">
-                    <div class="heading">
+                <div class="section-head" data-reveal>
+                    <div>
+                        <span class="eyebrow">{{ __('Destinasi populer') }}</span>
                         <h2>{{ $home_item->destination_heading }}</h2>
-                        <p>
-                            {{ $home_item->destination_subheading }}
-                        </p>
+                        @if ($home_item->destination_subheading)
+                            <p>{{ $home_item->destination_subheading }}</p>
+                        @endif
                     </div>
+                    <a href="{{ route('destinations') }}" class="link-arrow">{{ __('Semua destinasi') }} <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="dest-grid">
+                    @foreach ($destinations->take(7) as $destination)
+                        <div class="{{ $loop->first ? 'span-2' : '' }}" data-reveal data-reveal-delay="{{ $loop->index * 60 }}">
+                            @include('front.partials.destination_card', ['wide' => $loop->first])
+                        </div>
+                    @endforeach
                 </div>
             </div>
-            <div class="row">
-                @foreach ($destinations as $destination)
-                    <div class="col-lg-3 col-md-6">
-                        <div class="item pb_25">
-                            <div class="photo">
-                                <a href="{{ route('destination', $destination->slug) }}"><img
-                                        src="{{ asset('uploads/' . $destination->featured_photo) }}" alt=""></a>
-                            </div>
-                            <div class="text">
-                                <h2>
-                                    <a
-                                        href="{{ route('destination', $destination->slug) }}">{{ $destination->country }}</a>
-                                </h2>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-
-
-            <div class="row">
-                <div class="col-md-12">
-                    <div class="see-more">
-                        <div class="button-style-1 mt_20">
-                            <a href="{{ route('destinations') }}">Lihat Semua Destnasi</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+        </section>
     @endif
 
-    @if ($home_item->featured_status == 'Show')
-    <div class="why-choose pt_70">
-        <div class="container">
-            <div class="row">
-                @foreach ($features as $feature)
-                    <div class="col-md-4">
-                        <div class="inner pb_70">
-                            <div class="icon">
-                                <i class="{{ $feature->icon }}"></i>
-                            </div>
-                            <div class="text">
-                                <h2>{{ $feature->heading }}</h2>
-                                <p>
-                                    {!! nl2br($feature->description) !!}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </div>
-    @endif
-
-    @if ($home_item->package_status == 'Show')
-    <div class="package pt_70 pb_70">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-12">
-                    <div class="heading">
+    {{-- PAKET --}}
+    @if ($show('package_status') && $packages->isNotEmpty())
+        <section class="section section-alt">
+            <div class="container">
+                <div class="section-head" data-reveal>
+                    <div>
+                        <span class="eyebrow">{{ __('Paket terbaru') }}</span>
                         <h2>{{ $home_item->package_heading }}</h2>
-                        <p>
-                            {{ $home_item->package_subheading }}
-                        </p>
+                        @if ($home_item->package_subheading)
+                            <p>{{ $home_item->package_subheading }}</p>
+                        @endif
                     </div>
+                    <a href="{{ route('packages') }}" class="link-arrow">{{ __('Lihat Semua Paket') }} <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="row g-4">
+                    @foreach ($packages as $item)
+                        <div class="col-md-6 col-lg-4" data-reveal data-reveal-delay="{{ ($loop->index % 3) * 80 }}">
+                            @include('front.partials.package_card', ['item' => $item])
+                        </div>
+                    @endforeach
                 </div>
             </div>
-            <div class="row">
-                @foreach ($packages as $item)
-                    <div class="col-lg-4 col-md-6">
-                        <div class="item pb_25">
-                            <div class="photo">
-                                <a href="{{ route('package', $item->slug) }}"><img
-                                        src="{{ asset('uploads/' . $item->featured_photo) }}" alt=""></a>
-                                <div class="wishlist">
-                                    <a href="{{ route('wishlist', $item->id) }}"><i class="far fa-heart"></i></a>
-                                </div>
-                            </div>
-                            <div class="text">
-                                <div class="price">
-                                    Rp{{ number_format($item->price) }} @if ($item->old_price != '')
-                                        <del>Rp. {{ number_format($item->old_price) }}</del>
-                                    @endif
-                                </div>
-                                <h2>
-                                    <a href="{{ route('package', $item->slug) }}">{{ $item->name }}</a>
-                                </h2>
-                                @if ($item->total_score || $item->total_rating)
-                                    <div class="review">
-                                        @php
-                                            $rating = $item->total_score / $item->total_rating;
-                                        @endphp
-                                        @for ($i = 1; $i <= 5; $i++)
-                                            @if ($i <= $rating)
-                                                <i class="fas fa-star"></i>
-                                            @elseif($i - 0.5 <= $rating)
-                                                <i class="fas fa-star-half-alt"></i>
-                                            @else
-                                                <i class="far fa-star"></i>
-                                            @endif
-                                        @endfor
-                                        ({{ $item->reviews->count() }} Reviews)
-                                    </div>
-                                @else
-                                    <div class="review">
-                                        @for ($i = 1; $i <= 5; $i++)
-                                            <i class="far fa-star"></i>
-                                        @endfor
-                                        ({{ $item->reviews->count() }} Reviews)
-                                    </div>
-                                @endif
-                                <div class="element">
-                                    <div class="element-left">
-                                        <i class="fas fa-plane-departure"></i> {{ $item->destination->name }}
-                                    </div>
-                                    <div class="element-right">
-                                        <i class="fas fa-th-large"></i> {{ $item->package_amenities->count() }}
-                                        Amenities
-                                    </div>
-                                </div>
-                                <div class="element">
-                                    <div class="element-left">
-                                        <i class="fas fa-users"></i> {{ $item->tours->count() }} Tours
-                                    </div>
-                                    <div class="element-right">
-                                        <i class="fas fa-clock"></i> {{ $item->package_itinerary->count() }} Days
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-            <div class="row">
-                <div class="col-md-12">
-                    <div class="see-more">
-                        <div class="button-style-1 mt_20">
-                            <a href="{{ route('packages') }}">Lihat Semua Paket</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+        </section>
     @endif
 
-    @if ($home_item->testimonial_status == 'Show')
-    <div class="testimonial pt_70 pb_70" style="background-image: url({{ asset('uploads/testimonial-bg.jpg') }})">
-        <div class="bg"></div>
-        <div class="container">
-            <div class="row">
-                <div class="col-md-12">
-                    <h2 class="main-header">{{ $home_item->testimonial_heading }}</h2>
-                    <h3 class="sub-header">
-                        {{ $home_item->testimonial_subheading }}
-                    </h3>
+    {{-- SELAMAT DATANG --}}
+    @if ($welcome_items && $welcome_items->status == 'Show')
+        <section class="section">
+            <div class="container">
+                <div class="row g-5 align-items-center">
+                    <div class="col-lg-6" data-reveal>
+                        <div class="split-media" style="background-image:url('{{ asset('uploads/' . $welcome_items->photo) }}')">
+                            @if ($welcome_items->video)
+                                <a class="play-btn video-popup" href="https://www.youtube.com/watch?v={{ $welcome_items->video }}" aria-label="{{ __('Putar video') }}"><i class="fas fa-play"></i></a>
+                            @endif
+                            <div class="split-badge">
+                                <span class="feature-icon"><i class="fas fa-route"></i></span>
+                                <div class="small"><b class="text-ink d-block">{{ __('Perjalanan terkurasi') }}</b><span class="text-muted">{{ __('Itinerary disusun tim lokal') }}</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6" data-reveal data-reveal-delay="120">
+                        <div class="section-head mb-3"><div><span class="eyebrow">{{ __('Tentang TripSummit') }}</span><h2>{{ $welcome_items->heading }}</h2></div></div>
+                        <div class="prose text-muted mb-4">{!! clean(nl2br($welcome_items->description)) !!}</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            @if ($welcome_items->button_text)
+                                <a href="{{ $welcome_items->button_link }}" class="btn btn-primary">{{ $welcome_items->button_text }} <i class="fas fa-arrow-right"></i></a>
+                            @endif
+                            <a href="{{ route('about') }}" class="btn btn-ghost">{{ __('Kenali kami') }}</a>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="row">
-                <div class="col-12">
-                    <div class="testimonial-carousel owl-carousel">
-                        @foreach ($testimonials as $testimonial)
-                            <div class="item">
-                                <div class="photo">
-                                    <img src="{{ asset('uploads/' . $testimonial->photo) }}" alt="" />
-                                </div>
-                                <div class="text">
-                                    <h4>{{ $testimonial->name }}</h4>
-                                    <p>{{ $testimonial->designation }}</p>
-                                </div>
-                                <div class="quote">
-                                    <i class="fas fa-quote-left"></i>
-                                </div>
-                                <div class="description">
-                                    <p>
-                                        {!! $testimonial->comment !!}
-                                    </p>
-                                </div>
+        </section>
+    @endif
+
+    {{-- KEUNGGULAN --}}
+    @if ($show('featured_status') && $features->isNotEmpty())
+        <section class="section section-tight">
+            <div class="container">
+                <div class="section-head center" data-reveal>
+                    <span class="eyebrow">{{ __('Kenapa kami') }}</span>
+                    <h2>{{ __('Liburan lebih tenang bersama TripSummit') }}</h2>
+                </div>
+                <div class="row g-4">
+                    @foreach ($features as $feature)
+                        <div class="col-md-6 col-lg-4" data-reveal data-reveal-delay="{{ ($loop->index % 3) * 80 }}">
+                            <div class="feature-card">
+                                <div class="feature-icon"><i class="{{ $feature->icon }}"></i></div>
+                                <h3>{{ $feature->heading }}</h3>
+                                <div>{!! clean(nl2br($feature->description)) !!}</div>
                             </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
+    {{-- TESTIMONI --}}
+    @if ($show('testimonial_status') && $testimonials->isNotEmpty())
+        <section class="section section-alt" data-carousel>
+            <div class="container">
+                <div class="section-head" data-reveal>
+                    <div>
+                        <span class="eyebrow">{{ __('Cerita pelanggan') }}</span>
+                        <h2>{{ $home_item->testimonial_heading }}</h2>
+                        @if ($home_item->testimonial_subheading)
+                            <p>{{ $home_item->testimonial_subheading }}</p>
+                        @endif
+                    </div>
+                    <div class="carousel-nav">
+                        <button type="button" class="btn btn-icon" data-prev aria-label="{{ __('Sebelumnya') }}"><i class="fas fa-arrow-left"></i></button>
+                        <button type="button" class="btn btn-icon" data-next aria-label="{{ __('Berikutnya') }}"><i class="fas fa-arrow-right"></i></button>
+                    </div>
+                </div>
+                <div class="carousel-track">
+                    @foreach ($testimonials as $testimonial)
+                        <figure class="testi-card m-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <i class="fas fa-quote-left quote-icon"></i>
+                                @include('front.partials.stars', ['rating' => 5])
+                            </div>
+                            <blockquote class="testi-text m-0">{!! clean($testimonial->comment) !!}</blockquote>
+                            <figcaption class="testi-person">
+                                <img src="{{ asset('uploads/' . $testimonial->photo) }}" alt="" loading="lazy">
+                                <div><b>{{ $testimonial->name }}</b><span>{{ $testimonial->designation }}</span></div>
+                            </figcaption>
+                        </figure>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
+    {{-- BLOG --}}
+    @if ($show('blog_status') && $posts->isNotEmpty())
+        <section class="section">
+            <div class="container">
+                <div class="section-head" data-reveal>
+                    <div>
+                        <span class="eyebrow">{{ __('Inspirasi perjalanan') }}</span>
+                        <h2>{{ $home_item->blog_heading }}</h2>
+                        @if ($home_item->blog_subheading)
+                            <p>{{ $home_item->blog_subheading }}</p>
+                        @endif
+                    </div>
+                    <a href="{{ route('blog') }}" class="link-arrow">{{ __('Semua artikel') }} <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="row g-4">
+                    @foreach ($posts as $post)
+                        <div class="col-md-6 col-lg-4" data-reveal data-reveal-delay="{{ $loop->index * 80 }}">
+                            @include('front.partials.post_card', ['post' => $post])
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
+    {{-- SPONSOR --}}
+    @if ($show('sponsor_status') && $sponsors->isNotEmpty())
+        <section class="section-sm section-tight">
+            <div class="container">
+                <p class="text-center small fw-semibold text-muted text-uppercase mb-4" style="letter-spacing:.12em">{{ $home_item->sponsor_heading }}</p>
+                <div class="logo-marquee">
+                    <div class="track">
+                        @foreach ([1, 2] as $pass)
+                            @foreach ($sponsors as $sponsor)
+                                <img src="{{ asset('uploads/' . $sponsor->photo) }}" alt="{{ $pass === 1 ? ($sponsor->name ?? __('Mitra')) : '' }}" loading="lazy" @if ($pass === 2) aria-hidden="true" @endif>
+                            @endforeach
                         @endforeach
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
+        </section>
     @endif
 
-    @if ($home_item->blog_status == 'Show')
-    <div class="blog pt_70">
+    {{-- CTA --}}
+    <section class="section">
         <div class="container">
-            <div class="row">
-                <div class="col-md-12">
-                    <div class="heading">
-                        <h2>{{ $home_item->blog_heading }}</h2>
-                        <p>
-                            {{ $home_item->blog_subheading }}
-                        </p>
+            <div class="cta-band" data-reveal>
+                <div class="row align-items-center g-4">
+                    <div class="col-lg-8">
+                        <h2>{{ __('Siap berangkat? Kursi terbatas setiap jadwal.') }}</h2>
+                        <p>{{ __('Pilih paket, amankan kursimu, dan bayar dengan cara yang paling nyaman.') }}</p>
+                    </div>
+                    <div class="col-lg-4 text-lg-end">
+                        <a href="{{ route('packages') }}" class="btn btn-white btn-lg">{{ __('Mulai Jelajah') }} <i class="fas fa-arrow-right"></i></a>
                     </div>
                 </div>
             </div>
-            <div class="row">
-
-                @foreach ($posts as $post)
-                    <div class="col-lg-4 col-md-6">
-                        <div class="item pb_70">
-                            <div class="photo">
-                                <img src="{{ asset('uploads/' . $post->photo) }}" />
-                            </div>
-                            <div class="text">
-                                <h2>
-                                    <a href="{{ route('post', $post->slug) }}">{{ $post->title }}</a>
-                                </h2>
-                                <div class="short-des">
-                                    <p>
-                                        {{ $post->short_description }}
-                                    </p>
-                                </div>
-                                <div class="button-style-2 mt_20">
-                                    <a href="{{ route('post', $post->slug) }}">Baca Selengkapnya</a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
         </div>
-    </div>
-    @endif
-
-    @if ($home_item->sponsor_status == 'Show')
-    <h2 class="heading-sponsor-in">{{ $home_item->sponsor_heading }}</h2>
-    <div class="logos">
-    <div class="logos-slide">
-        @foreach ($sponsors as $sponsor)
-        <img src="{{ asset('uploads/'.$sponsor->photo) }}" class="logo-1"/>
-        @endforeach
-    </div>
-    </div>
-    @endif
-
-    </div>
-    </div>
-    </div>
-
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const message = localStorage.getItem('toastr_message');
-            const type = localStorage.getItem('toastr_type');
-
-            if (message) {
-                if (type === 'success') {
-                    toastr.success(message);
-                } else if (type === 'error') {
-                    toastr.error(message);
-                } else if (type === 'info') {
-                    toastr.info(message);
-                } else if (type === 'warning') {
-                    toastr.warning(message);
-                }
-
-                localStorage.removeItem('toastr_message');
-                localStorage.removeItem('toastr_type');
-            }
-        });
-    </script>
-
-
+    </section>
 @endsection

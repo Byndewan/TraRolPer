@@ -1,98 +1,63 @@
-@extends('front.layout.master')
+@extends('user.layout.panel')
 
-@section('main_content')
-    @php
-   $setting = App\Models\Setting::where('id', 1)->first();
-@endphp
-    <div class="page-top" style="background-image: url({{ asset('uploads/'.$setting->banner) }})">
-        <div class="container">
-            <div class="row">
-                <div class="col-md-12">
-                    <h2>Ulasan</h2>
-                    <div class="breadcrumb-container">
-                        <ol class="breadcrumb">
-                            <li class="breadcrumb-item"><a href="{{ route('home') }}">Beranda</a></li>
-                            <li class="breadcrumb-item active">Ulasan</li>
-                        </ol>
-                    </div>
-                </div>
-            </div>
+@section('title', __('Ulasan Saya'))
+
+@section('panel_content')
+    <div class="panel-title">
+        <div>
+            <h1>{{ __('Ulasan Saya') }}</h1>
+            <p>{{ __('Ulasan yang pernah Anda tulis untuk paket perjalanan.') }}</p>
         </div>
     </div>
 
-    <div class="page-content user-panel pt_70 pb_70">
-        <div class="container-fluid">
-            <div class="row">
-                <div class="col-lg-3 col-md-12">
-                    <div class="card">
-                        @include('user.sidebar')
-                    </div>
-                </div>
-                <div class="col-lg-9 col-md-12">
-                    <div class="table-responsive">
-                        <table class="table table-bordered">
-                            <tbody>
-                                <tr>
-                                    <th>SL</th>
-                                    <th>Foto</th>
-                                    <th>Paket</th>
-                                    <th>Ulasan</th>
-                                    <th>Komentar</th>
-                                </tr>
-                                <tr>
-                                    @foreach ($reviews as $item)
-                                    <td>{{ $loop->iteration }}</td>
-                                    <td>
-                                        <img src="{{ asset('uploads/'.$item->package->featured_photo) }}" alt="" class="w-200">
-                                    </td>
-                                    <td>
-                                        {{ $item->package->name }}<br>
-                                        <a href="{{ route('package', $item->package->slug) }}" target="_blank" class="text-decoration-underline">Lihat Paket Lebih Lengkap!</a>
-                                    </td>
-                                    <td>
-                                        @for ($i = 1; $i <= 5; $i++)
-                                            @if ($i <= $item->rating)
-                                                <i class="fas fa-star"></i>
-                                            @else
-                                                <i class="far fa-star"></i>
-                                            @endif
-                                        @endfor
-                                    </td>
-                                    <td>
-                                        <a href="" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#exampleModal{{ $loop->iteration }}">Komentar</a>
-                                    </td>
-                                </tr>
-
-                                <!-- Modal -->
-                                <div class="modal fade" id="exampleModal{{ $loop->iteration }}" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
-                                    <div class="modal-dialog">
-                                        <div class="modal-content">
-                                            <div class="modal-header">
-                                                <h1 class="modal-title fs-5" id="exampleModalLabel">Komentar</h1>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                            </div>
-                                            <div class="modal-body">
-                                                <div class="mb-3 row">
-                                                    <div class="col-md-12">
-                                                        {!! $item->comment !!}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <!-- // Modal -->
-                                @endforeach
-                            </tbody>
-                        </table>
-                        <div class="row">
-                            <div class="col-md-12" style="overflow: hidden">
-                                {{ $reviews->appends($_GET)->links() }}
-                            </div>
+    @forelse ($reviews as $item)
+        <article class="review-card">
+            @if ($item->package)
+                <a href="{{ route('package', $item->package->slug) }}" class="rc-thumb">
+                    <img src="{{ asset('uploads/' . $item->package->featured_photo) }}" alt="{{ $item->package->name }}" loading="lazy">
+                </a>
+            @endif
+            <div class="min-w-0 flex-grow-1">
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
+                    <div class="min-w-0">
+                        @if ($item->package)
+                            <a href="{{ route('package', $item->package->slug) }}" class="fw-bold text-ink">{{ $item->package->name }}</a>
+                        @else
+                            <span class="fw-bold text-ink">{{ __('Paket tidak ditemukan') }}</span>
+                        @endif
+                        <div class="d-flex align-items-center gap-2 mt-1">
+                            @include('front.partials.stars', ['rating' => $item->rating])
+                            <span class="xsmall text-muted">{{ $item->created_at?->translatedFormat('d M Y') }}</span>
                         </div>
                     </div>
+                    @if ($item->status === \App\Models\Review::PENDING)
+                        <span class="status-pill status-warning align-self-start">{{ __('Menunggu persetujuan') }}</span>
+                    @else
+                        <span class="status-pill status-success align-self-start">{{ __('Dipublikasikan') }}</span>
+                    @endif
                 </div>
+                <p class="mb-0 mt-2">{!! nl2br(e($item->comment)) !!}</p>
+                @if ($item->admin_reply)
+                    <div class="review-reply mt-3">
+                        <b><i class="fas fa-reply me-1"></i>{{ __('Balasan TripSummit') }}</b>
+                        <div>{!! nl2br(e($item->admin_reply)) !!}</div>
+                    </div>
+                @endif
+            </div>
+        </article>
+    @empty
+        <div class="card">
+            <div class="card-body">
+                @include('front.partials.empty', [
+                    'icon' => 'far fa-star',
+                    'title' => __('Belum ada ulasan'),
+                    'text' => __('Setelah perjalanan selesai, bagikan pengalaman Anda di halaman paket.'),
+                    'actionUrl' => route('user_booking'),
+                    'actionLabel' => __('Lihat Booking'),
+                ])
             </div>
         </div>
-    </div>
+    @endforelse
+
+    <div class="mt-3">{{ $reviews->appends(request()->query())->links() }}</div>
 @endsection

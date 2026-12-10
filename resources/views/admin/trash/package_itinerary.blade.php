@@ -35,7 +35,7 @@
                                                 {{ $item->name }}
                                             </td>
                                             <td>
-                                                {!! $item->description !!}
+                                                {!! clean($item->description) !!}
                                             </td>
                                             <td class="pt_10 pb_10">
                                                 <a href="{{ route('admin_package_itinerary_trash_restore', $item->id) }}" class="btn btn-primary"><i class="fas fa-arrows-alt-v"></i> Pulihkan</a>

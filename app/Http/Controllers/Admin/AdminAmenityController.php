@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use App\Models\PackageAmenity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\Amenity;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminAmenityController extends Controller
 {
@@ -45,32 +45,21 @@ class AdminAmenityController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'created',
-            'subject_type' => 'App\Models\Amenity',
-            'subject_id' => $amenity->id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Manambahkan Amenity ' .$amenity->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('created', 'App\Models\Amenity', $amenity->id, 'Admin ' .Auth::guard('admin')->user()->name. ' Manambahkan Amenity ' .$amenity->name, $logData);
 
         return redirect()->route('admin_amenity_index')->with('success', 'Amenity berhasil ditambahkan');
     }
 
     public function edit($id)
     {
-        $amenity = Amenity::where('id', $id)->first();
+        $amenity = Amenity::where('id', $id)->firstOrFail();
         return view('admin.amenity.edit', compact('amenity'));
     }
 
     public function edit_submit(Request $request, $id)
     {
 
-        $amenity = Amenity::where('id', $id)->first();
+        $amenity = Amenity::where('id', $id)->firstOrFail();
 
         $request->validate([
             'name' => 'required',
@@ -94,18 +83,7 @@ class AdminAmenityController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\Amenity',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Amenity ' .$amenity->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\Amenity', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Amenity ' .$amenity->name, $logData);
 
         return redirect()->route('admin_amenity_index')->with('success', 'Amenity berhasil di perbarui');
     }
@@ -123,7 +101,7 @@ class AdminAmenityController extends Controller
             return redirect()->back()->with('error','Amenity is Assigned to Package(s), So ir can not be deleted');
         }
 
-        $amenity = Amenity::where('id', $id)->first();
+        $amenity = Amenity::where('id', $id)->firstOrFail();
         $amenity->delete();
 
         // Format log
@@ -133,18 +111,7 @@ class AdminAmenityController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'deleted',
-            'subject_type' => 'App\Models\Amenity',
-            'subject_id' => $id,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Amenity ' .$amenity->name,
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('deleted', 'App\Models\Amenity', $id, 'Admin ' .Auth::guard('admin')->user()->name. ' Menghapus Amenity ' .$amenity->name, $logData);
 
         return redirect()->route('admin_amenity_index')->with('success', 'Amenity berhasil di hapus');
     }

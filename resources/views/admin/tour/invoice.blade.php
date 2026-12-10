@@ -47,13 +47,7 @@
                             <tr>
                                 <th>Metode Pembayaran</th>
                                 <td>
-                                    @switch($booking->payment_method)
-                                        @case('Midtrans') Non-tunai @break
-                                        @case('Cash') Tunai @break
-                                        @case('Stripe') Stripe @break
-                                        @case('PayPal') PayPal @break
-                                        @default -
-                                    @endswitch
+                                    {{ $booking->paymentMethodLabel() ?: '-' }}
                                 </td>
                             </tr>
                             <tr>
@@ -84,7 +78,11 @@
                             </tr>
                             <tr>
                                 <th>Total Bayar</th>
-                                <td><strong>Rp. {{ number_format($booking->paid_amount, 0, ',', '.') }}</strong></td>
+                                <td><strong>Rp. {{ number_format($booking->paid_amount, 0, ',', '.') }}</strong>
+                                    @if ($booking->amountPaid() > 0 && $booking->balance() > 0)
+                                        <div class="small">Sudah dibayar Rp. {{ number_format($booking->amountPaid(), 0, ',', '.') }} &middot; <span class="text-danger">Sisa Rp. {{ number_format($booking->balance(), 0, ',', '.') }}</span></div>
+                                    @endif
+                                </td>
                             </tr>
                         </tbody>
                     </table>

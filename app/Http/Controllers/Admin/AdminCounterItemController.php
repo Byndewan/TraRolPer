@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AdminActivity;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use App\Models\CounterItem;
-use Spatie\Activitylog\Models\Activity;
 
 class AdminCounterItemController extends Controller
 {
@@ -55,18 +55,7 @@ class AdminCounterItemController extends Controller
         ];
 
         // Simpan log menggunakan insert
-        Activity::insert([
-            'causer_id' => Auth::guard('admin')->user()->id,
-            'causer_type' => 'App\Models\Admin',
-            'log_name' => 'default',
-            'event' => 'updated',
-            'subject_type' => 'App\Models\CounterItem',
-            'subject_id' => 1,
-            'description' => 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Counter Item.',
-            'properties' => json_encode($logData), // Simpan dalam format JSON
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        AdminActivity::log('updated', 'App\Models\CounterItem', 1, 'Admin ' .Auth::guard('admin')->user()->name. ' Mengedit Counter Item.', $logData);
 
         return redirect()->back()->with('success', 'Counter Item berhasil di perbarui');
     }

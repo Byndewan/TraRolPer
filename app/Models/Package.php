@@ -60,6 +60,17 @@ class Package extends Model
         return $this->hasMany(Wishlist::class);
     }
 
+    /** Harga anak per orang; jika tidak diisi, anak membayar harga dewasa. */
+    public function childPrice(): float
+    {
+        return $this->child_price !== null ? (float) $this->child_price : (float) $this->price;
+    }
+
+    public function averageRating(): float
+    {
+        return $this->total_rating > 0 ? round($this->total_score / $this->total_rating, 1) : 0;
+    }
+
     public function accomodation()
     {
         return $this->hasMany(Accommodation::class);
